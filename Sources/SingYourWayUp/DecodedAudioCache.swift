@@ -23,12 +23,47 @@ enum DecodedAudioCache {
         return overflow ? defaultLimitBytes : bytes
     }
 
-    /// Removes entries outside `keeping`, oldest first, until the cache fits in `limitBytes`.
-    /// Entries in `keeping` are never removed, even when they alone exceed the limit.
+    /// Returns the direct cache entry containing a stored file, if any.
+    static func entryName(containing file: URL, in cache: URL) -> String? {
+        let prefix = cache.standardizedFileURL.path + "/"
+        let path = file.standardizedFileURL.path
+        guard path.hasPrefix(prefix) else { return nil }
+        return path.dropFirst(prefix.count).split(separator: "/").first.map(String.init)
+    }
+
+    private static func isPlainDirectory(_ url: URL) -> Bool {
+        guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return false }
+        return values.isDirectory == true && values.isSymbolicLink == false
+    }
+
+    private static func entryURL(named name: String, in cache: URL) -> URL? {
+        guard !name.isEmpty, name != ".", name != "..", !name.contains("/"),
+              isPlainDirectory(cache) else { return nil }
+        let entry = cache.appending(path: name, directoryHint: .isDirectory)
+        return isPlainDirectory(entry) ? entry : nil
+    }
+
+    /// Update recency when a decoded file is opened through any playback or analysis path.
+    static func markUsed(_ file: URL, in cache: URL) {
+        guard let name = entryName(containing: file, in: cache),
+              let entry = entryURL(named: name, in: cache),
+              file.standardizedFileURL.deletingLastPathComponent() == entry.standardizedFileURL else { return }
+        try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: entry.path)
+    }
+
+    static func removeEntry(named name: String, in cache: URL) {
+        guard let entry = entryURL(named: name, in: cache) else { return }
+        try? FileManager.default.removeItem(at: entry)
+    }
+
+    /// Removes entries outside `keeping`, oldest first, until the cache fits.
+    /// The additional eligibility check runs only for candidates needed to meet the budget.
     @discardableResult
-    static func evict(in cache: URL, keeping: Set<String>, limitBytes: Int64) -> Eviction {
+    static func evict(in cache: URL, keeping: Set<String>, limitBytes: Int64,
+                      canRemove: (String) -> Bool = { _ in true }) -> Eviction {
         var result = Eviction()
         let manager = FileManager.default
+        guard isPlainDirectory(cache) else { return result }
         let root = cache.standardizedFileURL
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
         guard let children = try? manager.contentsOfDirectory(at: cache, includingPropertiesForKeys: Array(keys),
@@ -51,6 +86,7 @@ enum DecodedAudioCache {
         // Oldest entries go first; reopened caches are touched so they count as recent.
         for entry in entries.filter({ !$0.kept }).sorted(by: { $0.modified < $1.modified }) {
             guard total > limitBytes else { break }
+            guard canRemove(entry.name), entryURL(named: entry.name, in: cache) != nil else { continue }
             do {
                 try manager.removeItem(at: entry.url)
                 total -= entry.bytes

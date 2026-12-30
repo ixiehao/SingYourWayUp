@@ -225,6 +225,9 @@ public struct Library: Codable, Sendable {
     public var current: String?
     /// Seconds practiced per local calendar day (`yyyy-MM-dd`). Optional for old files.
     public var practiceLog: [String: Int]?
+    /// A recovered or missing library may have left its only audio copies behind.
+    /// Keep unreferenced decoded entries across saves and launches for manual recovery.
+    package var preserveUnreferencedDecodedAudio: Bool?
 
     public init() {}
 

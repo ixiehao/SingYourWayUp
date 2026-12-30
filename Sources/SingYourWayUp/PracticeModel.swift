@@ -596,6 +596,7 @@ final class PracticeModel {
         audio.beforeRepeat = { [weak self] in self?.updatePreparedOpeningForRepeat() }
         audio.repeatPhaseChanged = { [weak self] in self?.tick() }
         guideTone.finished = { [weak self] in self?.guideTonePhraseID = nil }
+        let hadLibrary = FileManager.default.fileExists(atPath: storeURL.path)
         let loaded = Library.loadRecovering(from: storeURL)
         library = loaded.library
         if let error = loaded.error {
@@ -615,10 +616,16 @@ final class PracticeModel {
             }
             LyricImport.removeLegacyRichLRCMetadata(from: &library.songs[index])
         }
-        if loaded.error == nil {
-            let cache = decodedAudioCacheURL
-            DecodedAudioCache.evict(in: cache, keeping: retainedDecodedCacheEntries(in: cache),
-                                    limitBytes: decodedCacheLimitBytes ?? DecodedAudioCache.configuredLimit())
+        let cache = decodedAudioCacheURL
+        let missingLibraryWithCache = !hadLibrary && FileManager.default.fileExists(atPath: cache.path)
+        // Also protect profiles repaired by earlier builds before this flag existed.
+        let hasRecoveryBackup = (try? FileManager.default.contentsOfDirectory(atPath: root.path))?
+            .contains { $0.hasPrefix("Library.corrupt-") && $0.hasSuffix(".json") } == true
+        if loaded.error != nil || missingLibraryWithCache || hasRecoveryBackup {
+            library.preserveUnreferencedDecodedAudio = true
+        }
+        if loaded.error == nil && !missingLibraryWithCache {
+            evictDecodedAudio(in: cache, limitBytes: decodedCacheLimitBytes ?? DecodedAudioCache.configuredLimit())
         }
         restoreAudio()
         save()
@@ -628,26 +635,29 @@ final class PracticeModel {
         storeURL.deletingLastPathComponent().appending(path: "DecodedAudio", directoryHint: .isDirectory)
     }
 
-    /// Decoded copies stay on disk when they are the current song or cannot be rebuilt
-    /// because the original audio is missing or unreadable.
-    private func retainedDecodedCacheEntries(in cache: URL) -> Set<String> {
-        let cachePath = cache.standardizedFileURL.path
+    /// Use the actual cache entry referenced by each song. Check source fingerprints
+    /// only for old entries that would otherwise need eviction.
+    private func evictDecodedAudio(in cache: URL, limitBytes: Int64) {
+        var references: [String: [Song]] = [:]
         var keeping = Set<String>()
         for song in library.songs {
-            guard song.audioURL.standardizedFileURL.path.hasPrefix(cachePath + "/") else { continue }
-            if song.id == library.current {
-                keeping.insert(song.id)
-                continue
+            if let name = DecodedAudioCache.entryName(containing: song.audioURL, in: cache) {
+                references[name, default: []].append(song)
+                if song.id == library.current { keeping.insert(name) }
             }
-            if let source = song.sourceAudioURL,
-               let values = try? source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
-               values.isRegularFile == true, values.isSymbolicLink != true,
-               FileManager.default.isReadableFile(atPath: source.path) {
-                continue
+            // A source or a separate vocal reference stored under the cache root is user data.
+            for file in [song.sourceAudioURL, song.vocalReferenceURL].compactMap({ $0 }) {
+                if let name = DecodedAudioCache.entryName(containing: file.resolvingSymlinksInPath(),
+                                                         in: cache.resolvingSymlinksInPath()) {
+                    keeping.insert(name)
+                }
             }
-            keeping.insert(song.id)
         }
-        return keeping
+        let preserveOrphans = library.preserveUnreferencedDecodedAudio == true
+        DecodedAudioCache.evict(in: cache, keeping: keeping, limitBytes: limitBytes) { name in
+            guard let songs = references[name] else { return !preserveOrphans }
+            return songs.allSatisfy { AudioImport.canRebuildDecodedCopy(of: $0, cache: cache) }
+        }
     }
 
     func chooseFiles(lyricsOnly: Bool = false, relink: Bool = false) {
@@ -988,10 +998,7 @@ final class PracticeModel {
             updated.current = updated.songs.indices.contains(neighbor) ? updated.songs[neighbor].id : nil
         }
         guard writeLibrary(updated) else { return }
-        let decodedCache = decodedAudioCacheURL.appending(path: id, directoryHint: .isDirectory)
-        if URL(fileURLWithPath: id).lastPathComponent == id {
-            try? FileManager.default.removeItem(at: decodedCache)
-        }
+        DecodedAudioCache.removeEntry(named: id, in: decodedAudioCacheURL)
         library = updated
         guard wasCurrent else { return }
 
@@ -1035,6 +1042,7 @@ final class PracticeModel {
         practiceMode = song.settings.wholeSong != true
         do {
             _ = try audio.load(song.audioURL)
+            DecodedAudioCache.markUsed(song.audioURL, in: decodedAudioCacheURL)
             position = song.position
             audio.stop(at: position)
             audio.speed = song.settings.speed

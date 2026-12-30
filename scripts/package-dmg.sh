@@ -53,13 +53,17 @@ if ! dmg_python="$(resolve_dmg_python)"; then
 fi
 printf '%s\n' "package-dmg.sh: 使用 Python $dmg_python"
 
-if [[ -e "$output" ]]; then
-    if [[ "${SINGYOURWAYUP_DMG_FORCE:-0}" == "1" ]]; then
-        rm -f "$output" "$output.sha256"
-    else
-        fail "目标镜像已存在：${output}。请移除旧文件，或设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖。"
-    fi
-fi
+check_destination() {
+    local existing
+    for existing in "$output" "$output.sha256"; do
+        if [[ -e "$existing" || -L "$existing" ]]; then
+            [[ -f "$existing" && ! -L "$existing" ]] || fail "目标不是普通文件：${existing}"
+            [[ "${SINGYOURWAYUP_DMG_FORCE:-0}" == "1" ]] ||
+                fail "目标文件已存在：${existing}。请设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖。"
+        fi
+    done
+}
+check_destination
 
 require_arm64() {
     local binary="$1"
@@ -69,16 +73,63 @@ require_arm64() {
         fail "产物架构为 [$archs]，预期仅含 arm64（Apple Silicon）。"
 }
 
-mkdir -p "$(dirname "$output")" "$project/.build/dmg-work/mount" "$project/.build/module-cache" "$evidence_root"
+# Stage beside the destination so each final rename stays on the same volume.
+output_dir="$(dirname "$output")"
 artifact="$(basename "$output")"
-staged_output="$project/.build/dmg-work/$artifact"
-mount="$project/.build/dmg-work/mount"
+mkdir -p "$output_dir" "$project/.build/dmg-work" "$project/.build/module-cache" "$evidence_root"
+work_lock="$project/.build/dmg-work/package.lock"
+mkdir "$work_lock" 2>/dev/null || fail "已有打包任务正在使用此工作树：${work_lock}"
+output_lock="$output_dir/.$artifact.lock"
+output_locked=false
+staging=""
+mount=""
 mounted=false
+publishing=false
 cleanup() {
-    if [[ "$mounted" == true ]]; then hdiutil detach "$mount" -quiet || true; fi
-    rm -f "$staged_output" "$project/.build/dmg-work/SingYourWayUp-$version.zip"
+    local result=$?
+    local keep_staging=false
+    if [[ "$mounted" == true ]]; then
+        if ! hdiutil detach "$mount" -quiet; then
+            printf '无法卸载镜像，保留临时目录：%s\n' "$staging" >&2
+            keep_staging=true
+        fi
+    fi
+    if [[ "$publishing" == true ]]; then
+        # A failed second rename or final check must restore both previous files.
+        if [[ -f "$staging/backup/previous.dmg" ]]; then
+            mv -f "$staging/backup/previous.dmg" "$output" || keep_staging=true
+        else
+            rm -f "$output" || keep_staging=true
+        fi
+        if [[ -f "$staging/backup/previous.sha256" ]]; then
+            mv -f "$staging/backup/previous.sha256" "$output.sha256" || keep_staging=true
+        else
+            rm -f "$output.sha256" || keep_staging=true
+        fi
+        if [[ "$keep_staging" == true ]]; then
+            printf '恢复未完成，保留备份目录：%s\n' "$staging" >&2
+        fi
+    fi
+    if [[ -n "$staging" && "$keep_staging" == false ]]; then rm -rf "$staging" || true; fi
+    if [[ "$output_locked" == true ]]; then rmdir "$output_lock" || true; fi
+    rmdir "$work_lock" || true
+    return "$result"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir "$output_lock" 2>/dev/null || fail "已有打包任务正在使用此输出文件：${output}"
+output_locked=true
+# Recheck after acquiring the lock; another invocation may have just installed a pair.
+check_destination
+staging="$(mktemp -d "$output_dir/.dmg-work.XXXXXX")"
+candidate_dir="$staging/candidate"
+staged_output="$candidate_dir/$artifact"
+mount="$staging/mount"
+mkdir "$mount" "$candidate_dir" "$staging/backup"
+# Every attempt has its own durable evidence, including failed submissions.
+evidence="$(mktemp -d "$evidence_root/attempt-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")"
+printf '公证记录目录：%s\n' "$evidence"
 
 SINGYOURWAYUP_SIGN_IDENTITY="$identity" SINGYOURWAYUP_RELEASE_REPOSITORY="$repository" CONFIGURATION=release ./scripts/build-app.sh
 require_arm64 "$app/Contents/MacOS/SingYourWayUp"
@@ -99,36 +150,34 @@ fi
 
 # Notarize and staple the app itself before it goes into the disk image, so
 # Gatekeeper can validate it offline after the user drags it out of the DMG.
-app_zip="$project/.build/dmg-work/SingYourWayUp-$version.zip"
-rm -f "$app_zip"
+app_zip="$evidence/SingYourWayUp-$version.zip"
 ditto -c -k --keepParent "$app" "$app_zip"
-xcrun notarytool submit "$app_zip" --keychain-profile "$profile" --output-format json | tee "$evidence_root/app-submission.json"
-app_submission_id="$(plutil -extract id raw -o - "$evidence_root/app-submission.json")"
+(cd "$evidence" && shasum -a 256 "$(basename "$app_zip")" > app-submitted.sha256)
+xcrun notarytool submit "$app_zip" --keychain-profile "$profile" --output-format json | tee "$evidence/app-submission.json"
+app_submission_id="$(plutil -extract id raw -o - "$evidence/app-submission.json")"
 printf '应用公证提交 ID：%s\n' "${app_submission_id}"
-xcrun notarytool wait "$app_submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence_root/app-result.json"
-xcrun notarytool log "$app_submission_id" --keychain-profile "$profile" "$evidence_root/app-notary-log.json"
-app_status="$(plutil -extract status raw -o - "$evidence_root/app-result.json")"
+xcrun notarytool wait "$app_submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence/app-result.json"
+xcrun notarytool log "$app_submission_id" --keychain-profile "$profile" "$evidence/app-notary-log.json"
+app_status="$(plutil -extract status raw -o - "$evidence/app-result.json")"
 [[ "$app_status" == "Accepted" ]] || fail "应用公证未通过（${app_status}），提交 ID：${app_submission_id}"
-rm -f "$app_zip"
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 
-swift -module-cache-path "$project/.build/module-cache" scripts/dmg-background.swift "$project/.build/dmg-work/background.png"
-rm -f "$staged_output"
-"$dmg_python" -m dmgbuild -s scripts/dmg-layout.py -D app="$app" -D background="$project/.build/dmg-work/background.png" "歌王练成记 $version" "$staged_output"
+swift -module-cache-path "$project/.build/module-cache" scripts/dmg-background.swift "$staging/background.png"
+"$dmg_python" -m dmgbuild -s scripts/dmg-layout.py -D app="$app" -D background="$staging/background.png" "歌王练成记 $version" "$staged_output"
 hdiutil verify "$staged_output"
 codesign --force --timestamp --sign "$identity" --identifier "dev.phrasesing.app.dmg.arm64" "$staged_output"
 codesign --verify --strict --verbose=2 "$staged_output"
 
-cp -p "$staged_output" "$evidence_root/$artifact"
-(cd "$evidence_root" && shasum -a 256 "$artifact" > submitted.sha256)
-xcrun notarytool submit "$staged_output" --keychain-profile "$profile" --output-format json | tee "$evidence_root/submission.json"
-submission_id="$(plutil -extract id raw -o - "$evidence_root/submission.json")"
+cp -p "$staged_output" "$evidence/$artifact"
+(cd "$evidence" && shasum -a 256 "$artifact" > submitted.sha256)
+xcrun notarytool submit "$staged_output" --keychain-profile "$profile" --output-format json | tee "$evidence/submission.json"
+submission_id="$(plutil -extract id raw -o - "$evidence/submission.json")"
 printf 'Apple 公证提交 ID：%s\n' "$submission_id"
-xcrun notarytool wait "$submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence_root/result.json"
-xcrun notarytool log "$submission_id" --keychain-profile "$profile" "$evidence_root/notary-log.json"
-status="$(plutil -extract status raw -o - "$evidence_root/result.json")"
+xcrun notarytool wait "$submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence/result.json"
+xcrun notarytool log "$submission_id" --keychain-profile "$profile" "$evidence/notary-log.json"
+status="$(plutil -extract status raw -o - "$evidence/result.json")"
 [[ "$status" == "Accepted" ]] || fail "Apple 公证未通过（${status}），提交 ID：${submission_id}"
 xcrun stapler staple "$staged_output"
 xcrun stapler validate "$staged_output"
@@ -136,8 +185,10 @@ codesign --verify --strict --verbose=2 "$staged_output"
 spctl --assess --type open --context context:primary-signature --verbose=4 "$staged_output" ||
     fail "spctl 未能认可已公证的磁盘映像。"
 
-hdiutil attach -readonly -noverify -noautoopen -mountpoint "$mount" "$staged_output" >/dev/null
+# If attachment is interrupted, cleanup must still attempt to detach any
+# partially mounted image before removing the staging directory.
 mounted=true
+hdiutil attach -readonly -noverify -noautoopen -mountpoint "$mount" "$staged_output" >/dev/null
 "$dmg_python" scripts/dmg-layout.py "$mount"
 mounted_app="$mount/SingYourWayUp.app"
 xcrun stapler validate "$mounted_app" ||
@@ -153,6 +204,14 @@ spctl --assess --type execute --verbose=4 "$mounted_app" ||
 hdiutil detach "$mount" -quiet
 mounted=false
 
-mv "$staged_output" "$output"
-(cd "$(dirname "$output")" && shasum -a 256 "$artifact" > "$artifact.sha256" && shasum -a 256 -c "$artifact.sha256")
+# Finish and verify the checksum before touching any previous release artifact.
+(cd "$candidate_dir" && shasum -a 256 "$artifact" > "$artifact.sha256" && shasum -a 256 -c "$artifact.sha256")
+cp -p "$candidate_dir/$artifact.sha256" "$evidence/final.sha256"
+if [[ -f "$output" ]]; then cp -p "$output" "$staging/backup/previous.dmg"; fi
+if [[ -f "$output.sha256" ]]; then cp -p "$output.sha256" "$staging/backup/previous.sha256"; fi
+publishing=true
+mv -f "$staged_output" "$output"
+mv -f "$candidate_dir/$artifact.sha256" "$output.sha256"
+(cd "$output_dir" && shasum -a 256 -c "$artifact.sha256")
+publishing=false
 printf '%s\n' "$output"
