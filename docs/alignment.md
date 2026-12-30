@@ -49,6 +49,16 @@ SingYourWayUp 使用多语 Whisper 作为本地音频锚点。对每个窗口解
 [whisper.cpp v1.9.6](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6) · [Whisper 权重](https://huggingface.co/ggerganov/whisper.cpp) · [Qwen 模型卡](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) · [MLX 量化](https://huggingface.co/mlx-community/Qwen3-ForcedAligner-0.6B-4bit)
 
 
+## whisper.cpp 1.8.3 助手参数兼容性
+
+2026-12-30 在 macOS 27.3（Apple 芯片）上，用应用实际下载的 OpenWhispr 预编译 `whisper-cli`（2,946,120 字节，SHA-256 `cfef8af5…`）与 `ggml-small-q5_1.bin`（190,085,487 字节，SHA-256 `ae85e4a9…`），对 16 kHz 单声道 WAV 按应用真实参数逐项实测：
+
+- **实际命令行**：`-m <模型> -f <wav> -ojf -of <前缀>`，再按场景追加 `-l en|ja|zh|auto -dtw small -nfa -t 4`、聚焦模式的 `-bs 2 -bo 1 -nf`、探针的 `-fa -bs 1 -bo 1 -nf -ac 1500`，以及 `SINGYOURWAYUP_WHISPER_CPU=1` 时的 `-ng`。`-np` 只进入缓存键，不传给助手：实测带 `-np` 时断言诊断被一并吞掉（stderr 为 0 字节），去掉后短窗口断言才可被识别。
+- **输出结构**：上述组合（含英语、日语自动检测、中文聚焦、探针、`-ng`、去掉 `-dtw` 的回退）均退出 0 并写出 JSON；顶层含 `transcription`，每段有 `text`、`offsets.from/to`、`tokens`，词元含 `text`、`p`、`offsets`、`t_dtw`，可被现有解析器直接解码。
+- **DTW 时间**：`-dtw small` 时保留词元的 `t_dtw` 均为非负值，单位为 10 毫秒（除以 100 得秒）；`-1` 只出现在 `[_BEG_]`、`[_TT_*]` 等特殊词元上。去掉 `-dtw` 或开启 `-fa` 时 `t_dtw` 全为 `-1`，解析器按既有逻辑回退到原生词元时间。`-ng` 与默认 Metal 输出一致。
+- **多字节字符拆分**：中文 DTW 会把汉字拆成非法 UTF-8 片段（实测「测」为 `E6 B5` + `8B`），走既有 `preserveFragmentBytes` 与词元拼回路径后还原为完整字符（你好、这是、一个、测、试），没有替换符残留。
+- **短窗口断言**：输入短于 0.17 秒（实测 0.14、0.16 秒）时助手以退出码 134 中止，stderr 末尾含 `WHISPER_ASSERT: … filter_width < a->ne[2]`，消息距离 stderr 末尾 24 字节，落在调用方 8192 字节尾部扫描范围内；去掉 `-dtw small` 重试即退出 0 并写出 JSON（含聚焦参数）。0.17 秒及以上与 40 秒长窗口（18 段、144 个保留词元，`t_dtw` 最大 3996）均正常，长窗口耗时约 4 秒。
+
 ## 日语假名与边界试听
 
 - 假名参考 Yomigoyomi 的分词、上下文读音、JMdict 词典比对及活用检查。它是显示层附加信息，歌词正文、译文和起止点独立保存。词典数据库和授权随 App 提供。
