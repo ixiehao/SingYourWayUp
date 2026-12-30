@@ -8,6 +8,7 @@ build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Resources/Info.plist)
 app="$project/.build/SingYourWayUp.app"
 identity="${SINGYOURWAYUP_SIGN_IDENTITY:-}"
 profile="${SINGYOURWAYUP_NOTARY_PROFILE:-}"
+repository="${SINGYOURWAYUP_RELEASE_REPOSITORY:-ixiehao/SingYourWayUp}"
 output="${SINGYOURWAYUP_DMG_OUTPUT:-$project/dist/SingYourWayUp-$version-Mac-AppleSilicon-Notarized.dmg}"
 evidence_root="${SINGYOURWAYUP_NOTARY_EVIDENCE_DIR:-$project/dist/notary-evidence/v$version}"
 fail() { printf '%s\n' "package-dmg.sh: $*" >&2; exit 1; }
@@ -79,8 +80,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-SINGYOURWAYUP_SIGN_IDENTITY="$identity" CONFIGURATION=release ./scripts/build-app.sh
+SINGYOURWAYUP_SIGN_IDENTITY="$identity" SINGYOURWAYUP_RELEASE_REPOSITORY="$repository" CONFIGURATION=release ./scripts/build-app.sh
 require_arm64 "$app/Contents/MacOS/SingYourWayUp"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print SingYourWayUpReleaseRepository' "$app/Contents/Info.plist" 2>/dev/null || true)" == "$repository" ]] ||
+    fail "应用 Info.plist 的更新仓库与 $repository 不一致。"
 codesign --verify --deep --strict --verbose=2 "$app"
 codesign -dv --verbose=4 "$app" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
     fail "应用未带有 Developer ID Application 签名。"
