@@ -24,7 +24,7 @@ security find-identity -v -p codesigning | grep -Fq -- "\"$identity\"" ||
     fail "签名身份不可用：$identity"
 xcrun notarytool history --keychain-profile "$profile" --output-format json >/dev/null ||
     fail "公证钥匙串配置无法认证：$profile"
-printf '%s\n' "package-dmg.sh: 使用签名身份 $identity，公证配置 $profile"
+printf '%s\n' "package-dmg.sh: 使用签名身份 ${identity}，公证配置 ${profile}"
 
 # Pick the first Python that can actually build the disk image: an explicit
 # override, then the known local venv, then whatever python3 is on PATH.
@@ -57,7 +57,7 @@ if [[ -e "$output" ]]; then
     if [[ "${SINGYOURWAYUP_DMG_FORCE:-0}" == "1" ]]; then
         rm -f "$output" "$output.sha256"
     else
-        fail "目标镜像已存在：$output。请移除旧文件，或设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖。"
+        fail "目标镜像已存在：${output}。请移除旧文件，或设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖。"
     fi
 fi
 
@@ -112,7 +112,7 @@ printf 'Apple 公证提交 ID：%s\n' "$submission_id"
 xcrun notarytool wait "$submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence_root/result.json"
 xcrun notarytool log "$submission_id" --keychain-profile "$profile" "$evidence_root/notary-log.json"
 status="$(plutil -extract status raw -o - "$evidence_root/result.json")"
-[[ "$status" == "Accepted" ]] || fail "Apple 公证未通过（$status），提交 ID：$submission_id"
+[[ "$status" == "Accepted" ]] || fail "Apple 公证未通过（${status}），提交 ID：${submission_id}"
 xcrun stapler staple "$staged_output"
 xcrun stapler validate "$staged_output"
 codesign --verify --strict --verbose=2 "$staged_output"

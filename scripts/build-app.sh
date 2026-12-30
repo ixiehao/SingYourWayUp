@@ -101,7 +101,7 @@ rm -rf "$previous"
 if [[ -e "$app" ]]; then mv "$app" "$previous"; fi
 if ! mv "$staging" "$app"; then
     if [[ -e "$previous" ]]; then mv "$previous" "$app"; fi
-    printf '%s\n' "build-app.sh: 无法用新构建替换 $app，已保留原有应用。" >&2
+    printf '%s\n' "build-app.sh: 无法用新构建替换 ${app}，已保留原有应用。" >&2
     exit 1
 fi
 if [[ -e "$previous" ]]; then rm -rf "$previous"; fi
