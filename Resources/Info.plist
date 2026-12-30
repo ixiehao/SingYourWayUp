@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh-Hans</string>
+	<key>CFBundleDisplayName</key>
+	<string>Sing Your Way Up</string>
+	<key>CFBundleExecutable</key>
+	<string>SingYourWayUp</string>
+	<key>CFBundleIconFile</key>
+	<string>SingYourWayUp</string>
+	<key>CFBundleIdentifier</key>
+	<string>dev.phrasesing.app</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hans</string>
+		<string>ja</string>
+		<string>ko</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>Sing Your Way Up</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.48</string>
+	<key>CFBundleVersion</key>
+	<string>60</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>只有在你开启跟唱反馈时，应用才使用麦克风比较音高。</string>
+</dict>
+</plist>

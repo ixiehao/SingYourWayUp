@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "歌王练成记";
+"CFBundleName" = "歌王练成记";
+"NSMicrophoneUsageDescription" = "只有在你开启跟唱反馈时，应用才使用麦克风比较音高。";

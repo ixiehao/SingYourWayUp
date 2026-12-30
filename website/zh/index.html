@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>歌王练成记 — 一句一句，唱会任何歌。</title>
+<meta name="description" content="一款免费的 Mac 逐句练唱应用：导入自己的音频和歌词，在本机自动对齐，再逐句循环、放慢、换调，直到能把这一句完整唱下来。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141019">
+<link rel="canonical" href="https://ixiehao.github.io/SingYourWayUp/zh/">
+<link rel="alternate" hreflang="en" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/SingYourWayUp/zh/">
+<link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/SingYourWayUp/ja/">
+<link rel="alternate" hreflang="ko" href="https://ixiehao.github.io/SingYourWayUp/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/SingYourWayUp/zh/index.md">
+<link rel="describedby" type="text/plain" href="https://ixiehao.github.io/SingYourWayUp/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="歌王练成记">
+<meta property="og:title" content="歌王练成记 — 一句一句，唱会任何歌。">
+<meta property="og:description" content="一款免费的 Mac 逐句练唱应用：导入自己的音频和歌词，在本机自动对齐，再逐句循环、放慢、换调，直到能把这一句完整唱下来。">
+<meta property="og:url" content="https://ixiehao.github.io/SingYourWayUp/zh/">
+<meta property="og:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-zh.png?v=20261226">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="歌王练成记：一句一句，唱会喜欢的歌 — 右侧为逐句练唱界面截图">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-zh.png">
+<meta name="twitter:image:alt" content="歌王练成记：一句一句，唱会喜欢的歌 — 右侧为逐句练唱界面截图">
+<link rel="icon" type="image/png" href="../assets/logo.png">
+<link rel="apple-touch-icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Sing Your Way Up",
+      "alternateName": "歌王练成记",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "macOS 14 或更高版本",
+      "processorRequirements": "Apple Silicon",
+      "softwareVersion": "0.1.48",
+      "url": "https://ixiehao.github.io/SingYourWayUp/zh/",
+      "downloadUrl": "https://github.com/ixiehao/SingYourWayUp/releases/latest",
+      "screenshot": "https://ixiehao.github.io/SingYourWayUp/assets/practice.webp",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "inLanguage": ["en", "zh-Hans", "ja", "ko"]
+    },
+    {
+      "@type": "WebSite",
+      "name": "歌王练成记",
+      "url": "https://ixiehao.github.io/SingYourWayUp/zh/",
+      "inLanguage": "zh-Hans"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "真的免费吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "免费。歌王练成记是 MIT 许可的开源软件，预览版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。" }
+        },
+        {
+          "@type": "Question",
+          "name": "必须下载模型吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "只有想为无时间码的歌词做自动对齐时才需要。Whisper 模型约 190 MB，可选的人声分离模型约 39 MB，都在「设置 → 本机组件」里安装。自带时间码的 LRC 歌词什么都不用装。" }
+        },
+        {
+          "@type": "Question",
+          "name": "有什么数据会离开我的 Mac？",
+          "acceptedAnswer": { "@type": "Answer", "text": "几乎没有。识别、对齐和播放都在本机完成，曲库也保存在这台 Mac 上。唯一的联网操作是你主动触发的歌词搜索，查询发往 LRCLIB。" }
+        },
+        {
+          "@type": "Question",
+          "name": "支持导入哪些歌词格式？",
+          "acceptedAnswer": { "@type": "Answer", "text": "带时间码的 LRC 导入后马上能练。纯文本、Markdown、SRT、VTT 会在本机用 Whisper 模型对齐。双语 LRC 的译文显示在每句原文下方。" }
+        },
+        {
+          "@type": "Question",
+          "name": "句界不准怎么办？",
+          "acceptedAnswer": { "@type": "Answer", "text": "每个句界都画在波形上：拖动、拆分、合并，查看对齐程序记录的把握程度。先预览修正，再选择应用或保留原时间。⇧⌘E 可以重新校准当前句。" }
+        },
+        {
+          "@type": "Question",
+          "name": "帮不了我看不懂的语言吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "恰恰相反，这正是核心用法：日语歌词上方是假名、下方是罗马字；韩语标注罗马字；粤语标注带声调的粤拼。循环那一句、放慢速度，跟着唱回去。" }
+        },
+        {
+          "@type": "Question",
+          "name": "曲库存在哪里？",
+          "acceptedAnswer": { "@type": "Answer", "text": "存在你 Mac 上的一个文件夹里，时间码和练习记录也一样。不与任何云服务同步，可以像普通文件一样备份这个文件夹。" }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 提示无法打开这个应用。",
+          "acceptedAnswer": { "@type": "Answer", "text": "预览版使用 ad-hoc 签名，未经 Apple 公证。首次打开时右键点应用选「打开」，或到「系统设置 → 隐私与安全性」中允许。" }
+        },
+        {
+          "@type": "Question",
+          "name": "应用自带歌曲吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不自带。音频要自备：MP3、FLAC、M4A/AAC、WAV、AIFF、CAF 直接播放；WMA 和 APE 需要可选的导入组件，NCM 导入不随应用提供。应用不下载任何音乐。" }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/logo.png" width="26" height="26" alt="歌王练成记图标">歌王练成记</a>
+    <nav class="site-nav" aria-label="页面导航">
+      <a href="#features">功能</a>
+      <a href="#languages">外语歌</a>
+      <a href="#practice">练唱</a>
+      <a href="#install">安装</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <nav class="langs" aria-label="语言">
+      <a hreflang="en" href="../">EN</a>
+      <a hreflang="zh-Hans" href="./" aria-current="page">中文</a>
+      <a hreflang="ja" href="../ja/">日本語</a>
+      <a hreflang="ko" href="../ko/">한국어</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow-tags"><span>Mac 应用</span><span>免费开源</span><span>Apple 芯片</span></p>
+      <h1>一句一句，唱会任何歌。</h1>
+      <p class="lede">带上你已经拥有的歌——音频和歌词几乎是任何格式。歌王练成记在你的 Mac 上把它们对齐，然后循环、放慢、移调那一句，直到它落进你的嗓音。</p>
+      <div class="cta-row">
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载预览版 ↗</a>
+        <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">在 GitHub 查看源码 ↗</a>
+      </div>
+      <p class="hero-meta"><span>免费开源（MIT）</span><span>Apple 芯片</span><span>macOS 14 或更高版本</span><span>预览版 0.1.48，ad-hoc 签名</span><span>无账号，不上传</span></p>
+      <figure class="shot">
+        <div class="shot-frame"><img src="../assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="练唱窗口：一首日语歌共 12 句逐句对齐，第 1 句被选中并显示准确时间范围，歌词上方是假名、下方是罗马字，旁边是「唱这句」按钮。"></div>
+      </figure>
+    </div>
+  </section>
+  <div class="proof-bar">
+    <div class="wrap proof-grid">
+      <p><strong>《春の小川》第 1 句，共 12 句。</strong>全曲逐句对齐。</p>
+      <p><strong>歌词上方是假名，下方是罗马字。</strong>还不会读的语言，也能先唱。</p>
+      <p><strong>一个按钮只播这一句。</strong>循环、放慢，跟唱回去。</p>
+    </div>
+  </div>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">使用流程</p>
+        <h2>三步：从一首歌到一次练习。</h2>
+        <p class="sub">识别、对齐和播放都在本机完成。不需要账号，不上传，也不提供音乐下载。</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>导入自己的歌</h3>
+          <p>放入音频和你已有的歌词：带时间码的 LRC，或纯文本 TXT、Markdown、SRT、VTT。带时间码的歌词导入后就能直接练。</p>
+        </li>
+        <li>
+          <h3>在 Mac 上对齐</h3>
+          <p>自动校准用 Whisper 在本机听辨演唱，可选先分离人声，并记录每个句界的把握程度。混音太满的地方，可以自己动手改。</p>
+        </li>
+        <li>
+          <h3>一句一句唱</h3>
+          <p>单句播放或循环，放慢速度，留出空档跟唱，再换到能唱上去的调。唱过这一句，再进入下一句。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">功能一览</p>
+        <h2>为真正难的那一步而做：下一句。</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3>一句反复</h3>
+          <p>把选中的句子循环起来，中间留足跟唱的时间；用 ⌘↑ 和 ⌘↓ 逐句前进。</p>
+        </article>
+        <article class="card">
+          <h3>本机自动校准</h3>
+          <p>Whisper 在本机识别演唱；混音太满时，可选的人声分离模型（Spleeter）会先把人声分出来。约 190 MB 与 39 MB，需要时在应用内下载。</p>
+        </article>
+        <article class="card">
+          <h3>外语歌词的读音</h3>
+          <p>日语歌词上方标注假名，日语和韩语歌词下方标注罗马字，粤语歌词标注带声调的粤拼——还不会读的语言，也能先唱起来。</p>
+        </article>
+        <article class="card">
+          <h3>唱得上去的调</h3>
+          <p>把这一句移到你唱得上去的调。应用会显示这一句的音域跨了几个半音，以及已经替你降了多少。</p>
+        </article>
+        <article class="card">
+          <h3>可以自己改的校准</h3>
+          <p>每个句界都画在波形上：拖动、拆分、合并，查看把握程度，先预览再应用，也可以保留原来的时间。</p>
+        </article>
+        <article class="card">
+          <h3>曲库留在本机</h3>
+          <p>歌曲、时间码和练习进度都保存在本机曲库。歌词搜索是唯一联网操作，只在主动搜索时向 LRCLIB 发送查询。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="import">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">导入</p>
+        <h2>用你手头就有的文件。</h2>
+        <p class="sub">大多数文件不需要先转换，编码混杂的歌词文件也能自动解码。</p>
+      </div>
+      <div class="format-tables">
+        <div class="format-card">
+          <h3>音频</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">格式</th><th scope="col">行为</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MP3 · FLAC · M4A/AAC</td><td>直接播放，无需转换。</td></tr>
+              <tr><td>WAV · AIFF · CAF</td><td>无损格式原样打开。</td></tr>
+              <tr><td>WMA · APE</td><td>通过可选的导入组件支持。NCM 不随应用提供。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="format-card">
+          <h3>歌词</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">格式</th><th scope="col">行为</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>带时间码的 LRC</td><td>打开就能练。</td></tr>
+              <tr><td>TXT · Markdown · SRT · VTT</td><td>在本机用 Whisper 模型对齐。</td></tr>
+              <tr><td>双语 LRC</td><td>译文显示在每句原文下方。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="fine">文本解码支持 UTF-8、GB18030、Shift JIS、EUC-KR 等。</p>
+    </div>
+  </section>
+
+  <section class="section band-ink" id="languages">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">外语歌</p>
+        <h2>外语歌，比看上去好学。</h2>
+      </div>
+      <div class="lang-grid">
+        <div>
+          <p>导入原文歌词，让应用找出每一句的位置。同一句可以分三种方式练：读假名或粤拼，跟着罗马字念，再在循环里唱回去——速度自己选，调也换到唱得上去。</p>
+          <ul class="points">
+            <li>日语：歌词上方是假名，下方是罗马字。</li>
+            <li>韩语：每句下方是罗马字。粤语：带声调的粤拼。</li>
+            <li>任何语言：只循环总唱不顺的那一句，放慢、移调。</li>
+          </ul>
+          <figure>
+            <div class="lang-frame"><img src="../assets/calibrate.webp" width="2400" height="1233" loading="lazy" decoding="async" alt="校准界面：波形上显示所选句的句界、准确时间范围，以及句界工具菜单。"></div>
+            <figcaption>逐句校准：波形、准确时间，以及可以应用或放弃的预览。</figcaption>
+          </figure>
+        </div>
+        <p>开启「学习过关」后，已经唱过的句子会被标记出来，还没练的依旧显眼，不会淹没在大段歌词里。编辑歌词时读音会跟着更新，练唱窗口里原文和读音始终并排——不用开词典应用，也不用第二块屏幕。</p>
+      </div>
+      <aside class="related" aria-labelledby="related-title">
+        <img class="related-logo" src="../assets/yomigoyomi.png" alt="" width="56" height="56" loading="lazy">
+        <div class="related-copy">
+          <p class="kicker">同作者的另一款应用</p>
+          <h3 id="related-title">想把歌词先读懂？</h3>
+          <p>Yomigoyomi（日语每日一读）是同作者的日语学习应用：为日语原文加假名注音，可听本机朗读、逐句跟读；遇到生词还能连同原句一起收藏复习。</p>
+        </div>
+        <a class="button button-ghost" href="https://ixiehao.github.io/Yomigoyomi/zh-hans/" hreflang="zh-Hans">了解 Yomigoyomi ↗</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="practice">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">练唱</p>
+        <h2>这一句，练到顺口为止。</h2>
+        <p class="sub">在设置里打开「学习过关」，⌘↩ 记录一次通过；唱过的每一句都会留着标记。</p>
+      </div>
+      <details class="shortcuts">
+        <summary>键盘快捷键</summary>
+        <dl>
+          <div class="sc"><dt>添加歌曲</dt><dd><kbd>⌘O</kbd></dd></div>
+          <div class="sc"><dt>打开歌词</dt><dd><kbd>⇧⌘O</kbd></dd></div>
+          <div class="sc"><dt>播放 / 暂停</dt><dd><kbd>空格</kbd></dd></div>
+          <div class="sc"><dt>这一句过关</dt><dd><kbd>⌘↩</kbd></dd></div>
+          <div class="sc"><dt>上一句 / 下一句</dt><dd><kbd>⌘↑</kbd> <kbd>⌘↓</kbd></dd></div>
+          <div class="sc"><dt>循环这一句</dt><dd><kbd>⌘L</kbd></dd></div>
+          <div class="sc"><dt>编辑歌词</dt><dd><kbd>⌘E</kbd></dd></div>
+          <div class="sc"><dt>重新校准这一句</dt><dd><kbd>⇧⌘E</kbd></dd></div>
+          <div class="sc"><dt>撤销合并</dt><dd><kbd>⌥⌘Z</kbd></dd></div>
+        </dl>
+      </details>
+      <div class="levels">
+        <article class="level">
+          <span class="badge">🎧 小白</span>
+          <h3>留有余地</h3>
+          <p>唱词通常较慢，留给换气和记词的时间较多。</p>
+        </article>
+        <article class="level">
+          <span class="badge">🎤 达人</span>
+          <h3>介于两者之间</h3>
+          <p>句子更快、歌词更长——从容与密集之间。</p>
+        </article>
+        <article class="level">
+          <span class="badge">👑 歌王</span>
+          <h3>密集紧凑</h3>
+          <p>唱词通常较密或衔接较紧，可以先降速练习。</p>
+        </article>
+      </div>
+      <p class="fine">每首歌都会自动标注小白、达人或歌王——只依据原速下的唱词速度、单句长度、句间停顿和歌词重复程度估算。</p>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">安装</p>
+        <h2>预览版，以及它需要什么。</h2>
+      </div>
+      <div class="install-grid">
+        <div>
+          <h3>本机组件：需要时才下载。</h3>
+          <p>自动校准依赖的词典、Whisper 模型和人声分离模型都不随安装包分发，打开「设置 → 本机组件」即可安装，已安装的只显示状态。版本和构建号也在同一处查看。</p>
+          <ul class="points">
+            <li>基础组件：日语读音词典和对齐程序。</li>
+            <li>语音识别模型：Whisper small-q5_1，约 190 MB。</li>
+            <li>人声分离模型：Spleeter 2stems，约 39 MB，MIT 许可。</li>
+          </ul>
+        </div>
+        <figure>
+          <div class="shot-card"><img src="../assets/settings.webp" width="540" height="668" loading="lazy" decoding="async" alt="设置窗口：界面语言、跟随播放和显示罗马字选项，「学习过关」开关，本机组件的安装状态，以及当前版本。"></div>
+          <figcaption>设置窗口：「学习过关」开关、本机组件的安装状态，以及当前版本。</figcaption>
+        </figure>
+      </div>
+      <div class="req">
+        <div>
+          <h3>运行要求</h3>
+          <ul>
+            <li>Apple 芯片的 Mac（arm64）。</li>
+            <li>macOS 14 Sonoma 或更高版本。</li>
+            <li>需要自备音频和歌词；应用不附带音乐。</li>
+            <li>可选：从「设置 → 本机组件」下载自动对齐所需的本地模型。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关于预览版</h3>
+          <ul>
+            <li>使用 ad-hoc 签名，未经 Apple 公证。</li>
+            <li>首次打开时右键点应用选「打开」，或到「系统设置 → 隐私与安全性」中允许。</li>
+            <li>已在 macOS 27.3 上隔离安装并启动；测试执行 349 项，跳过 35 项，无失败（含内置试唱用例）。</li>
+            <li>MIT 许可。第三方组件与模型许可见 NOTICE。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="closing">
+        <p>免费、开源，留着慢慢用。</p>
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载预览版 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">常见问题</p>
+        <h2>大家真正会问的问题。</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" id="faq-free">
+          <summary>真的免费吗？</summary>
+          <div class="faq-a"><p>免费。歌王练成记是 MIT 许可的开源软件，预览版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。</p></div>
+        </details>
+        <details class="faq-item" id="faq-models">
+          <summary>必须下载模型吗？</summary>
+          <div class="faq-a"><p>只有想为无时间码的歌词做自动对齐时才需要。Whisper 模型约 190 MB，可选的人声分离模型约 39 MB，都在「设置 → 本机组件」里安装。自带时间码的 LRC 歌词什么都不用装。</p></div>
+        </details>
+        <details class="faq-item" id="faq-privacy">
+          <summary>有什么数据会离开我的 Mac？</summary>
+          <div class="faq-a"><p>几乎没有。识别、对齐和播放都在本机完成，曲库也保存在这台 Mac 上。唯一的联网操作是你主动触发的歌词搜索，查询发往 LRCLIB。</p></div>
+        </details>
+        <details class="faq-item" id="faq-lyrics">
+          <summary>支持导入哪些歌词格式？</summary>
+          <div class="faq-a"><p>带时间码的 LRC 导入后马上能练。纯文本、Markdown、SRT、VTT 会在本机用 Whisper 模型对齐。双语 LRC 的译文显示在每句原文下方。</p></div>
+        </details>
+        <details class="faq-item" id="faq-align">
+          <summary>句界不准怎么办？</summary>
+          <div class="faq-a"><p>每个句界都画在波形上：拖动、拆分、合并，查看对齐程序记录的把握程度。先预览修正，再选择应用或保留原时间。⇧⌘E 可以重新校准当前句。</p></div>
+        </details>
+        <details class="faq-item" id="faq-foreign">
+          <summary>帮不了我看不懂的语言吗？</summary>
+          <div class="faq-a"><p>恰恰相反，这正是核心用法：日语歌词上方是假名、下方是罗马字；韩语标注罗马字；粤语标注带声调的粤拼。循环那一句、放慢速度，跟着唱回去。</p></div>
+        </details>
+        <details class="faq-item" id="faq-library">
+          <summary>曲库存在哪里？</summary>
+          <div class="faq-a"><p>存在你 Mac 上的一个文件夹里，时间码和练习记录也一样。不与任何云服务同步，可以像普通文件一样备份这个文件夹。</p></div>
+        </details>
+        <details class="faq-item" id="faq-gatekeeper">
+          <summary>macOS 提示无法打开这个应用。</summary>
+          <div class="faq-a"><p>预览版使用 ad-hoc 签名，未经 Apple 公证。首次打开时右键点应用选「打开」，或到「系统设置 → 隐私与安全性」中允许。</p></div>
+        </details>
+        <details class="faq-item" id="faq-music">
+          <summary>应用自带歌曲吗？</summary>
+          <div class="faq-a"><p>不自带。音频要自备：MP3、FLAC、M4A/AAC、WAV、AIFF、CAF 直接播放；WMA 和 APE 需要可选的导入组件，NCM 导入不随应用提供。应用不下载任何音乐。</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <p class="foot-title">歌王练成记</p>
+        <p>一款免费的 macOS 逐句练唱应用：自带音频和歌词，在本机对齐，一句一句唱到顺口为止。</p>
+      </div>
+      <nav aria-label="项目链接">
+        <p class="foot-title">项目</p>
+        <ul class="foot-list">
+          <li><a href="https://github.com/ixiehao/SingYourWayUp">源代码 ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/releases">发行版 ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/issues">问题反馈 ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/blob/main/NOTICE">第三方许可 ↗</a></li>
+          <li><a href="https://ixiehao.github.io/Yomigoyomi/zh-hans/" hreflang="zh-Hans">同作者应用：Yomigoyomi ↗</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="指南与语言">
+        <p class="foot-title">指南与语言</p>
+        <ul class="foot-list">
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/blob/main/docs/guide.zh-CN.md">使用指南 ↗</a></li>
+          <li><a hreflang="en" href="../">English</a></li>
+          <li><a hreflang="zh-Hans" href="./">简体中文</a></li>
+          <li><a hreflang="ja" href="../ja/">日本語</a></li>
+          <li><a hreflang="ko" href="../ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="star-ask"><a href="https://github.com/ixiehao/SingYourWayUp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>如果歌王练成记对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
+    <div class="legal">
+      <span>© 2026 ixiehao · 歌王练成记</span>
+      <span>MIT 许可 · 预览版，未经公证</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

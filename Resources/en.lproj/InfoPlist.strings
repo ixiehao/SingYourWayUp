@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Sing Your Way Up";
+"CFBundleName" = "Sing Your Way Up";
+"NSMicrophoneUsageDescription" = "The app uses the microphone to compare pitch only when you enable singing feedback.";

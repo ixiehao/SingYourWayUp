@@ -1,0 +1,34 @@
+# Sing Your Way Up
+
+> A free, open-source macOS app for learning songs line by line. Bring your own audio and lyrics, align them on your Mac, then loop, slow down and transpose a single line until you can sing it. No account, no uploads, no bundled music.
+
+- Site: https://ixiehao.github.io/SingYourWayUp/
+- Source: https://github.com/ixiehao/SingYourWayUp (MIT license)
+- Download: https://github.com/ixiehao/SingYourWayUp/releases/latest
+- Languages: English (root), /zh/ (简体中文), /ja/ (日本語), /ko/ (한국어)
+- Chinese name: 歌王练成记
+
+## Facts
+
+- Requires an Apple Silicon Mac (arm64) with macOS 14 Sonoma or later.
+- Preview 0.1.48 is ad-hoc signed, not notarised; right-click → Open on first launch, or allow it in System Settings → Privacy & Security.
+- Verified on macOS 27.3 with an isolated install and launch; 349 tests run, 35 skipped, none failing, including the built-in trial.
+- Audio: MP3, FLAC, M4A/AAC, WAV, AIFF and CAF play directly; WMA and APE need an optional import component; NCM import is not bundled.
+- Lyrics: LRC with time codes is ready immediately; TXT, Markdown, SRT and VTT are aligned on-device with a local Whisper model (small-q5_1, about 190 MB); optional Spleeter 2stems vocal separation (about 39 MB, MIT). Both install from Settings → Local Components.
+- Text decoding includes UTF-8, GB18030, Shift JIS and EUC-KR.
+- Foreign-language aids: kana above Japanese lyrics and romanization below; romanization for Korean; Jyutping with tones for Cantonese; dual-language LRC shows the translation under each line.
+- Every song gets an automatic difficulty label (Rookie / Ace / Vocal Star) estimated only from lyric pace at original speed, line length, pauses between lines, and lyric repetition.
+- Keyboard: ⌘O add songs, ⇧⌘O open lyrics, Space play/pause, ⌘↩ pass this line (with line pass tracking), ⌘↑/⌘↓ previous/next line, ⌘L loop this line, ⌘E edit lyrics, ⇧⌘E recalibrate this line, ⌥⌘Z undo merge.
+- Privacy: recognition, alignment and playback run locally; the library stays on the Mac; the only network call is user-triggered lyric search to LRCLIB.
+- Third-party components and model licences are listed in NOTICE in the repository.
+
+## Pages
+
+- [English](https://ixiehao.github.io/SingYourWayUp/index.md)
+- [简体中文](https://ixiehao.github.io/SingYourWayUp/zh/index.md)
+- [日本語](https://ixiehao.github.io/SingYourWayUp/ja/index.md)
+- [한국어](https://ixiehao.github.io/SingYourWayUp/ko/index.md)
+
+## Markdown mirrors
+
+- Every language page has a Markdown mirror at `index.md` in its directory; each rendered page declares it with `<link rel="alternate" type="text/markdown">`.

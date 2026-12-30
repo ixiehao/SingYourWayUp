@@ -1,0 +1,34 @@
+# SwiftPM and Xcode build outputs
+.build/
+.swiftpm/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+/dist/
+*.dmg
+*.dmg.sha256
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local downloads, fixtures and temporary media
+*.part
+*.partial.*
+*.tmp
+*.tmp.wav
+*.partial.wav
+
+# Locally installed models and credentials, never part of the repository
+*.gguf
+*.mlmodelc/
+*.mlpackage/
+.env
+.env.*
+*.p8
+*.p12

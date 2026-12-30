@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing Your Way Up — どの歌も、一行ずつ歌えるように。</title>
+<meta name="description" content="手元の音源と歌詞を読み込み、Mac の中で自動で歌詞を合わせ、一行ずつループ・スロー・キー変更で歌えるまで練習できる無料の Mac アプリ。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141019">
+<link rel="canonical" href="https://ixiehao.github.io/SingYourWayUp/ja/">
+<link rel="alternate" hreflang="en" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/SingYourWayUp/zh/">
+<link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/SingYourWayUp/ja/">
+<link rel="alternate" hreflang="ko" href="https://ixiehao.github.io/SingYourWayUp/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/SingYourWayUp/ja/index.md">
+<link rel="describedby" type="text/plain" href="https://ixiehao.github.io/SingYourWayUp/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sing Your Way Up">
+<meta property="og:title" content="Sing Your Way Up — どの歌も、一行ずつ歌えるように。">
+<meta property="og:description" content="手元の音源と歌詞を読み込み、Mac の中で自動で歌詞を合わせ、一行ずつループ・スロー・キー変更で歌えるまで練習できる無料の Mac アプリ。">
+<meta property="og:url" content="https://ixiehao.github.io/SingYourWayUp/ja/">
+<meta property="og:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-ja.png?v=20261226">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sing Your Way Up：一行ずつ、歌えるように。— 練習画面のスクリーンショット付き">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-ja.png">
+<meta name="twitter:image:alt" content="Sing Your Way Up：一行ずつ、歌えるように。— 練習画面のスクリーンショット付き">
+<link rel="icon" type="image/png" href="../assets/logo.png">
+<link rel="apple-touch-icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Sing Your Way Up",
+      "alternateName": "歌王練成記",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "macOS 14 以降",
+      "processorRequirements": "Apple Silicon",
+      "softwareVersion": "0.1.48",
+      "url": "https://ixiehao.github.io/SingYourWayUp/ja/",
+      "downloadUrl": "https://github.com/ixiehao/SingYourWayUp/releases/latest",
+      "screenshot": "https://ixiehao.github.io/SingYourWayUp/assets/practice.webp",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "inLanguage": ["en", "zh-Hans", "ja", "ko"]
+    },
+    {
+      "@type": "WebSite",
+      "name": "Sing Your Way Up",
+      "url": "https://ixiehao.github.io/SingYourWayUp/ja/",
+      "inLanguage": "ja"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "本当に無料ですか？",
+          "acceptedAnswer": { "@type": "Answer", "text": "無料です。Sing Your Way Up は MIT ライセンスのオープンソースで、プレビュー版は自由にダウンロードできます。アカウントもサブスクリプションも、ロックされた機能もありません。" }
+        },
+        {
+          "@type": "Question",
+          "name": "モデルのダウンロードは必須ですか？",
+          "acceptedAnswer": { "@type": "Answer", "text": "時間情報のない歌詞を自動整列したい場合だけ必要です。Whisper モデルは約 190 MB、任意のボーカル分離モデルは約 39 MBで、どちらも「設定 → ローカルコンポーネント」からインストールします。時間付きの LRC 歌詞なら何も要りません。" }
+        },
+        {
+          "@type": "Question",
+          "name": "Mac の外に出るデータは？",
+          "acceptedAnswer": { "@type": "Answer", "text": "ほとんどありません。認識・整列・再生はすべてローカルで動き、ライブラリもこの Mac に保存されます。ネットに接続するのは自分で検索したときの歌詞検索だけで、問い合わせ先は LRCLIB です。" }
+        },
+        {
+          "@type": "Question",
+          "name": "読み込める歌詞の形式は？",
+          "acceptedAnswer": { "@type": "Answer", "text": "時間付きの LRC は開いたそのまま練習できます。プレーンテキスト・Markdown・SRT・VTT はローカルの Whisper モデルで整列します。二言語の LRC は、各行の原文の下に訳が表示されます。" }
+        },
+        {
+          "@type": "Question",
+          "name": "行の境界がずれていたら？",
+          "acceptedAnswer": { "@type": "Answer", "text": "境界はすべて波形の上に表示されます。ドラッグ、分割、結合ができ、整列プログラムが記録した確かさも確認できます。修正をプレビューしてから適用するか、元のタイミングを保てます。⇧⌘E で現在の行を再整列できます。" }
+        },
+        {
+          "@type": "Question",
+          "name": "読めない言語の歌でも大丈夫？",
+          "acceptedAnswer": { "@type": "Answer", "text": "はい、それこそが主な用途です。日本語の行は歌詞の上にかな、下にローマ字。韓国語はローマ字、広東語は声調付きの粤拼を表示します。その行をループし、スローにして、歌い返しましょう。" }
+        },
+        {
+          "@type": "Question",
+          "name": "ライブラリはどこに保存されますか？",
+          "acceptedAnswer": { "@type": "Answer", "text": "Mac 内のひとつのフォルダに、タイミングも練習記録もまとめて保存されます。クラウドとは同期せず、フォルダごと普通のファイルとしてバックアップできます。" }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS がアプリを開けないと言います。",
+          "acceptedAnswer": { "@type": "Answer", "text": "プレビュー版は ad-hoc 署名で、Apple の公証を受けていません。初回はアプリを右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で許可してください。" }
+        },
+        {
+          "@type": "Question",
+          "name": "曲は同梱されていますか？",
+          "acceptedAnswer": { "@type": "Answer", "text": "いいえ。音源はご自身で用意します。MP3・FLAC・M4A/AAC・WAV・AIFF・CAF はそのまま再生でき、WMA・APE は任意の読み込みコンポーネントで対応します。NCM の読み込みはアプリに含まれません。アプリが音楽をダウンロードすることはありません。" }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip" href="#main">本文へスキップ</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/logo.png" width="26" height="26" alt="Sing Your Way Up のアイコン">Sing Your Way Up</a>
+    <nav class="site-nav" aria-label="ページ内">
+      <a href="#features">機能</a>
+      <a href="#languages">外国語の歌</a>
+      <a href="#practice">練習</a>
+      <a href="#install">インストール</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <nav class="langs" aria-label="言語">
+      <a hreflang="en" href="../">EN</a>
+      <a hreflang="zh-Hans" href="../zh/">中文</a>
+      <a hreflang="ja" href="./" aria-current="page">日本語</a>
+      <a hreflang="ko" href="../ko/">한국어</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow-tags"><span>Mac アプリ</span><span>無料・オープンソース</span><span>Apple Silicon</span></p>
+      <h1>どの歌も、一行ずつ歌えるように。</h1>
+      <p class="lede">手持ちの曲をそのまま持ち込んでください——音源も歌詞も、ほとんどの形式に対応します。Sing Your Way Up が Mac の中で歌詞を音に合わせ、あとは一行ずつループ、スロー、キー変更で、自分の声に馴染むまで練習できます。</p>
+      <div class="cta-row">
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">プレビュー版をダウンロード ↗</a>
+        <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">GitHub でソースを見る ↗</a>
+      </div>
+      <p class="hero-meta"><span>無料・オープンソース（MIT）</span><span>Apple Silicon</span><span>macOS 14 以降</span><span>プレビュー 0.1.48、ad-hoc 署名</span><span>アカウント不要・アップロードなし</span></p>
+      <figure class="shot">
+        <div class="shot-frame"><img src="../assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="練習画面：日本語の曲が全 12 行そろい、1 行目が選ばれて正確な時間範囲が表示され、歌詞の上にかな、下にローマ字、横に「この行を歌う」ボタンがあります。"></div>
+      </figure>
+    </div>
+  </section>
+  <div class="proof-bar">
+    <div class="wrap proof-grid">
+      <p><strong>『春の小川』全 12 行のうち 1 行目。</strong>曲全体を行ごとに整列。</p>
+      <p><strong>歌詞の上にかな、下にローマ字。</strong>まだ読めない言語でも歌えます。</p>
+      <p><strong>ボタンひとつで、その行だけ再生。</strong>ループ、スロー、歌い返し。</p>
+    </div>
+  </div>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">使い方</p>
+        <h2>曲ファイルから練習まで、3 ステップ。</h2>
+        <p class="sub">認識・整列・再生はすべて Mac の中で完結します。アカウント不要、アップロードなし、音楽のダウンロード機能もありません。</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>手持ちの曲を持ち込む</h3>
+          <p>音源と、手持ちの歌詞を入れるだけ。時間付きの LRC でも、プレーンの TXT・Markdown・SRT・VTT でも構いません。時間付きの歌詞は読み込んですぐ練習できます。</p>
+        </li>
+        <li>
+          <h3>Mac の中で歌詞を合わせる</h3>
+          <p>自動整列は Whisper で Mac の中で歌声を聞き取り、必要なら先にボーカルを分離し、行の境界ごとの確かさも記録します。ミックスが濃い部分は手で直せます。</p>
+        </li>
+        <li>
+          <h3>一行ずつ歌う</h3>
+          <p>一行だけ再生・ループし、スローにして、歌い返す間を空け、届くキーに変更。歌えたら次の行へ進みます。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">できること</p>
+        <h2>本当に難しいのは、いつも「次の一行」。</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3>一行を、繰り返す</h3>
+          <p>選んだ行を、歌い返すのに十分な間を空けてループ。⌘↑ と ⌘↓ で曲を一行ずつ進めます。</p>
+        </article>
+        <article class="card">
+          <h3>Mac の中で自動整列</h3>
+          <p>Whisper が Mac の中で歌声を認識。ミックスが濃いときは、任意で Spleeter のボーカル分離モデルを使えます。約 190 MB と 39 MB で、必要なときだけアプリ内からダウンロードします。</p>
+        </article>
+        <article class="card">
+          <h3>外国語の歌詞に読みがな</h3>
+          <p>日本語の歌詞の上にかな、日本語と韓国語の歌詞の下にローマ字、広東語には声調付きの粤拼——まだ読めない言語でも歌い出せます。</p>
+        </article>
+        <article class="card">
+          <h3>声に合うキーへ</h3>
+          <p>届くキーまで行を移調できます。アプリはその行の音域が何半音あるか、すでに何半音下げたかを表示します。</p>
+        </article>
+        <article class="card">
+          <h3>自分で直せる整列</h3>
+          <p>境界はすべて波形の上に表示されます。ドラッグ・分割・結合、確かさの確認、プレビューを見て適用するか元のタイミングのままにするかを選べます。</p>
+        </article>
+        <article class="card">
+          <h3>ライブラリは Mac の中に</h3>
+          <p>曲・タイミング・練習の進み具合はローカルのライブラリに保存されます。ネットにつながるのは歌詞検索だけで、自分で検索したときだけ LRCLIB に問い合わせます。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="import">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">読み込み</p>
+        <h2>手持ちのファイルをそのまま。</h2>
+        <p class="sub">ほとんどのファイルは変換なしで開け、文字コードが混在する歌詞ファイルも自動でデコードします。</p>
+      </div>
+      <div class="format-tables">
+        <div class="format-card">
+          <h3>音源</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">形式</th><th scope="col">動作</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MP3 · FLAC · M4A/AAC</td><td>変換なしで直接再生。</td></tr>
+              <tr><td>WAV · AIFF · CAF</td><td>ロスレス形式もそのまま開きます。</td></tr>
+              <tr><td>WMA · APE</td><td>任意の読み込みコンポーネントで対応。NCM は同梱しません。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="format-card">
+          <h3>歌詞</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">形式</th><th scope="col">動作</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>時間付き LRC</td><td>開いたその瞬間から練習できます。</td></tr>
+              <tr><td>TXT · Markdown · SRT · VTT</td><td>ローカルの Whisper モデルで整列。</td></tr>
+              <tr><td>二言語 LRC</td><td>各行の原文の下に訳を表示。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="fine">テキストのデコードは UTF-8・GB18030・Shift JIS・EUC-KR などに対応しています。</p>
+    </div>
+  </section>
+
+  <section class="section band-ink" id="languages">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">外国語の歌</p>
+        <h2>外国語の歌は、思うよりずっと簡単。</h2>
+      </div>
+      <div class="lang-grid">
+        <div>
+          <p>原詞を取り込めば、アプリが一行ごとの位置を見つけます。同じ行を三通りに練習——かなや粤拼を読み、ローマ字を追い、ループに合わせて歌い返す。速さは自分で選び、届くキーに変えられます。</p>
+          <ul class="points">
+            <li>日本語：歌詞の上にかな、下にローマ字。</li>
+            <li>韓国語：各行の下にローマ字。広東語：声調付きの粤拼。</li>
+            <li>どの言語でも：どうしても滑る一行だけをループし、スローに、キーも変えられます。</li>
+          </ul>
+          <figure>
+            <div class="lang-frame"><img src="../assets/calibrate.webp" width="2400" height="1233" loading="lazy" decoding="async" alt="整列画面：波形の上に選んだ行の境界と正確な時間範囲、境界ツールのメニューが表示されています。"></div>
+            <figcaption>一行ごとの整列：波形、正確な時間範囲、適用も破棄もできるプレビュー。</figcaption>
+          </figure>
+        </div>
+        <p>「合格を記録」をオンにすると、歌い終えた行に印がつき、まだ練習していない行は埋もれずに残ります。歌詞を編集すると読みも更新され、練習画面では原文と読みが常に並んで表示されます——辞書アプリも、もう一枚の画面も要りません。</p>
+      </div>
+      <aside class="related" aria-labelledby="related-title">
+        <img class="related-logo" src="../assets/yomigoyomi.png" alt="" width="56" height="56" loading="lazy">
+        <div class="related-copy">
+          <p class="kicker">同じ開発者による別のアプリ</p>
+          <h3 id="related-title">歌詞を読み解いてから歌いたいとき</h3>
+          <p>「読みごよみ（Yomigoyomi）」は同じ開発者による日本語学習アプリです。ふりがな付きの原文を読み、Mac の読み上げを聞き、一文ずつシャドーイングできます。出会った文ごとに単語を保存する機能もあります。</p>
+        </div>
+        <a class="button button-ghost" href="https://ixiehao.github.io/Yomigoyomi/ja/" hreflang="ja">読みごよみを試す ↗</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="practice">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">練習</p>
+        <h2>その一行が身につくまで。</h2>
+        <p class="sub">設定で「合格を記録」をオンにすると ⌘↩ で合格を記録でき、歌い終えた行にはすべて印が残ります。</p>
+      </div>
+      <details class="shortcuts">
+        <summary>キーボードショートカット</summary>
+        <dl>
+          <div class="sc"><dt>曲を追加</dt><dd><kbd>⌘O</kbd></dd></div>
+          <div class="sc"><dt>歌詞を開く</dt><dd><kbd>⇧⌘O</kbd></dd></div>
+          <div class="sc"><dt>再生 / 一時停止</dt><dd><kbd>スペース</kbd></dd></div>
+          <div class="sc"><dt>この行を合格</dt><dd><kbd>⌘↩</kbd></dd></div>
+          <div class="sc"><dt>前の行 / 次の行</dt><dd><kbd>⌘↑</kbd> <kbd>⌘↓</kbd></dd></div>
+          <div class="sc"><dt>この行をループ</dt><dd><kbd>⌘L</kbd></dd></div>
+          <div class="sc"><dt>歌詞を編集</dt><dd><kbd>⌘E</kbd></dd></div>
+          <div class="sc"><dt>この行を再整列</dt><dd><kbd>⇧⌘E</kbd></dd></div>
+          <div class="sc"><dt>結合を取り消す</dt><dd><kbd>⌥⌘Z</kbd></dd></div>
+        </dl>
+      </details>
+      <div class="levels">
+        <article class="level">
+          <span class="badge">🎧 ビギナー</span>
+          <h3>ゆとりのある曲</h3>
+          <p>歌詞はゆっくりで、呼吸と歌詞を追う時間がたっぷり。</p>
+        </article>
+        <article class="level">
+          <span class="badge">🎤 歌の達人</span>
+          <h3>その中間</h3>
+          <p>行はより速く、より長く——穏やかと密度のあいだ。</p>
+        </article>
+        <article class="level">
+          <span class="badge">👑 歌王</span>
+          <h3>濃く、密に</h3>
+          <p>歌詞は混み気味で間が狭め。まずはスローから。</p>
+        </article>
+      </div>
+      <p class="fine">すべての曲にはビギナー・歌の達人・歌王のラベルが自動で付きます。原速度での歌詞の速さ、行の長さ、行間の休息、歌詞の繰り返し度合いだけから推定しています。</p>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">インストール</p>
+        <h2>プレビュー版と、必要なもの。</h2>
+      </div>
+      <div class="install-grid">
+        <div>
+          <h3>ローカルコンポーネントは、必要なときだけ。</h3>
+          <p>自動整列に使う辞書・Whisper モデル・ボーカル分離モデルはインストーラーに同梱せず、「設定 → ローカルコンポーネント」からインストールします。インストール済みのものは状態だけが表示されます。バージョンとビルド番号も同じ画面で確認できます。</p>
+          <ul class="points">
+            <li>基本コンポーネント：日本語の読み辞書と整列プログラム。</li>
+            <li>音声認識モデル：Whisper small-q5_1、約 190 MB。</li>
+            <li>ボーカル分離モデル：Spleeter 2stems、約 39 MB、MIT ライセンス。</li>
+          </ul>
+        </div>
+        <figure>
+          <div class="shot-card"><img src="../assets/settings.webp" width="540" height="668" loading="lazy" decoding="async" alt="設定画面：表示言語、「合格を記録」の切り替え、ローカルコンポーネントの状態、現在のバージョン。"></div>
+          <figcaption>設定画面：「合格を記録」の切り替え、ローカルコンポーネントの状態、現在のバージョン。</figcaption>
+        </figure>
+      </div>
+      <div class="req">
+        <div>
+          <h3>動作環境</h3>
+          <ul>
+            <li>Apple Silicon の Mac（arm64）。</li>
+            <li>macOS 14 Sonoma 以降。</li>
+            <li>音源と歌詞はご自身で用意します。音楽は同梱していません。</li>
+            <li>任意：自動整列用のローカルモデルを「設定 → ローカルコンポーネント」からダウンロード。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>プレビュー版について</h3>
+          <ul>
+            <li>ad-hoc 署名で、Apple の公証は受けていません。</li>
+            <li>初回起動はアプリを右クリックして「開く」、または「システム設定 → プライバシーとセキュリティ」で許可します。</li>
+            <li>macOS 27.3 で隔離インストール・起動を確認済み。テストは 349 件実行、35 件スキップ、失敗 0 件（内蔵の試し歌いを含む）。</li>
+            <li>MIT ライセンス。サードパーティ製コンポーネントとモデルのライセンスは NOTICE に記載しています。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="closing">
+        <p>無料、オープンソース、ずっとあなたのもの。</p>
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">プレビュー版をダウンロード ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">FAQ</p>
+        <h2>よくある質問。</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" id="faq-free">
+          <summary>本当に無料ですか？</summary>
+          <div class="faq-a"><p>無料です。Sing Your Way Up は MIT ライセンスのオープンソースで、プレビュー版は自由にダウンロードできます。アカウントもサブスクリプションも、ロックされた機能もありません。</p></div>
+        </details>
+        <details class="faq-item" id="faq-models">
+          <summary>モデルのダウンロードは必須ですか？</summary>
+          <div class="faq-a"><p>時間情報のない歌詞を自動整列したい場合だけ必要です。Whisper モデルは約 190 MB、任意のボーカル分離モデルは約 39 MBで、どちらも「設定 → ローカルコンポーネント」からインストールします。時間付きの LRC 歌詞なら何も要りません。</p></div>
+        </details>
+        <details class="faq-item" id="faq-privacy">
+          <summary>Mac の外に出るデータは？</summary>
+          <div class="faq-a"><p>ほとんどありません。認識・整列・再生はすべてローカルで動き、ライブラリもこの Mac に保存されます。ネットに接続するのは自分で検索したときの歌詞検索だけで、問い合わせ先は LRCLIB です。</p></div>
+        </details>
+        <details class="faq-item" id="faq-lyrics">
+          <summary>読み込める歌詞の形式は？</summary>
+          <div class="faq-a"><p>時間付きの LRC は開いたそのまま練習できます。プレーンテキスト・Markdown・SRT・VTT はローカルの Whisper モデルで整列します。二言語の LRC は、各行の原文の下に訳が表示されます。</p></div>
+        </details>
+        <details class="faq-item" id="faq-align">
+          <summary>行の境界がずれていたら？</summary>
+          <div class="faq-a"><p>境界はすべて波形の上に表示されます。ドラッグ、分割、結合ができ、整列プログラムが記録した確かさも確認できます。修正をプレビューしてから適用するか、元のタイミングを保てます。⇧⌘E で現在の行を再整列できます。</p></div>
+        </details>
+        <details class="faq-item" id="faq-foreign">
+          <summary>読めない言語の歌でも大丈夫？</summary>
+          <div class="faq-a"><p>はい、それこそが主な用途です。日本語の行は歌詞の上にかな、下にローマ字。韓国語はローマ字、広東語は声調付きの粤拼を表示します。その行をループし、スローにして、歌い返しましょう。</p></div>
+        </details>
+        <details class="faq-item" id="faq-library">
+          <summary>ライブラリはどこに保存されますか？</summary>
+          <div class="faq-a"><p>Mac 内のひとつのフォルダに、タイミングも練習記録もまとめて保存されます。クラウドとは同期せず、フォルダごと普通のファイルとしてバックアップできます。</p></div>
+        </details>
+        <details class="faq-item" id="faq-gatekeeper">
+          <summary>macOS がアプリを開けないと言います。</summary>
+          <div class="faq-a"><p>プレビュー版は ad-hoc 署名で、Apple の公証を受けていません。初回はアプリを右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で許可してください。</p></div>
+        </details>
+        <details class="faq-item" id="faq-music">
+          <summary>曲は同梱されていますか？</summary>
+          <div class="faq-a"><p>いいえ。音源はご自身で用意します。MP3・FLAC・M4A/AAC・WAV・AIFF・CAF はそのまま再生でき、WMA・APE は任意の読み込みコンポーネントで対応します。NCM の読み込みはアプリに含まれません。アプリが音楽をダウンロードすることはありません。</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <p class="foot-title">Sing Your Way Up</p>
+        <p>一行ずつ歌を覚えていくための無料の macOS アプリ。手持ちの音源と歌詞を持ち込み、Mac の中で整列して、一行が自分の声に馴染むまで歌います。</p>
+      </div>
+      <nav aria-label="プロジェクトのリンク">
+        <p class="foot-title">プロジェクト</p>
+        <ul class="foot-list">
+          <li><a href="https://github.com/ixiehao/SingYourWayUp">ソースコード ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/releases">リリース ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/issues">Issues ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/blob/main/NOTICE">サードパーティ通知 ↗</a></li>
+          <li><a href="https://ixiehao.github.io/Yomigoyomi/ja/" hreflang="ja">同じ開発者のアプリ：読みごよみ ↗</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="言語">
+        <p class="foot-title">言語</p>
+        <ul class="foot-list">
+          <li><a hreflang="en" href="../">English</a></li>
+          <li><a hreflang="zh-Hans" href="../zh/">简体中文</a></li>
+          <li><a hreflang="ja" href="./">日本語</a></li>
+          <li><a hreflang="ko" href="../ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="star-ask"><a href="https://github.com/ixiehao/SingYourWayUp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Sing Your Way Up が役に立ったら、GitHub でスターを付けていただけると嬉しいです。</span></a></p>
+    <div class="legal">
+      <span>© 2026 ixiehao · Sing Your Way Up</span>
+      <span>MIT ライセンス · プレビュー版、未公証</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

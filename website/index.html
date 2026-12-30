@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing Your Way Up — Learn any song, one line at a time.</title>
+<meta name="description" content="A free Mac app for learning songs line by line: bring your own audio and lyrics, align them on your Mac, then loop, slow down or transpose any line.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141019">
+<link rel="canonical" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" hreflang="en" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/SingYourWayUp/zh/">
+<link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/SingYourWayUp/ja/">
+<link rel="alternate" hreflang="ko" href="https://ixiehao.github.io/SingYourWayUp/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/SingYourWayUp/">
+<link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/SingYourWayUp/index.md">
+<link rel="describedby" type="text/plain" href="https://ixiehao.github.io/SingYourWayUp/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sing Your Way Up">
+<meta property="og:title" content="Sing Your Way Up — Learn any song, one line at a time.">
+<meta property="og:description" content="A free Mac app for learning songs line by line: bring your own audio and lyrics, align them on your Mac, then loop, slow down or transpose any line.">
+<meta property="og:url" content="https://ixiehao.github.io/SingYourWayUp/">
+<meta property="og:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-en.png?v=20261226">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sing Your Way Up: learn a song, one line at a time — with a framed screenshot of the practice screen">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ixiehao.github.io/SingYourWayUp/assets/share-en.png">
+<meta name="twitter:image:alt" content="Sing Your Way Up: learn a song, one line at a time — with a framed screenshot of the practice screen">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Sing Your Way Up",
+      "alternateName": "歌王练成记",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "macOS 14 or later",
+      "processorRequirements": "Apple Silicon",
+      "softwareVersion": "0.1.48",
+      "url": "https://ixiehao.github.io/SingYourWayUp/",
+      "downloadUrl": "https://github.com/ixiehao/SingYourWayUp/releases/latest",
+      "screenshot": "https://ixiehao.github.io/SingYourWayUp/assets/practice.webp",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "inLanguage": ["en", "zh-Hans", "ja", "ko"]
+    },
+    {
+      "@type": "WebSite",
+      "name": "Sing Your Way Up",
+      "url": "https://ixiehao.github.io/SingYourWayUp/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is it really free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sing Your Way Up is MIT-licensed open source, and the preview build is a free download. There is no account, no subscription, and nothing to unlock." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I have to download models?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Only if you want automatic alignment for untimed lyrics. The Whisper model is about 190 MB and the optional vocal-separation model about 39 MB; both are installed from Settings → Local Components. Lyrics that already carry time codes (LRC) need nothing." }
+        },
+        {
+          "@type": "Question",
+          "name": "What leaves my Mac?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Almost nothing. Recognition, alignment and playback run locally, and your library stays on this Mac. The only network call is the lyric search you trigger yourself, which goes to LRCLIB." }
+        },
+        {
+          "@type": "Question",
+          "name": "Which lyrics formats can I import?",
+          "acceptedAnswer": { "@type": "Answer", "text": "LRC with time codes is ready to practice immediately. Plain text, Markdown, SRT and VTT are aligned on your Mac with the local Whisper model. Dual-language LRC files show the translation under each original line." }
+        },
+        {
+          "@type": "Question",
+          "name": "What if a line boundary is wrong?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Every boundary is visible on the waveform. Drag it, split or merge lines, and check the confidence the aligner recorded for each boundary. Preview a correction, apply it, or keep the original timing. ⇧⌘E re-calibrates the current line." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it help with songs in languages I can't read?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes — that is a core use. Japanese lines show kana readings above the lyric and romanization below; Korean lines show romanization; Cantonese shows Jyutping with tones. Loop the line, slow it down, and sing it back." }
+        },
+        {
+          "@type": "Question",
+          "name": "Where is my library stored?",
+          "acceptedAnswer": { "@type": "Answer", "text": "In a folder on your Mac, together with your timings and practice history. Nothing is synced to a cloud service, and you can back the folder up like any other file." }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS says the app can't be opened.",
+          "acceptedAnswer": { "@type": "Answer", "text": "The preview is ad-hoc signed and not notarised by Apple. Right-click the app and choose Open the first time, or allow it in System Settings → Privacy & Security." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it come with songs?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. You bring your own audio — MP3, FLAC, M4A/AAC, WAV, AIFF and CAF play directly; WMA and APE need an optional import component, and NCM import is not bundled. The app downloads no music." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.png" width="26" height="26" alt="Sing Your Way Up icon">Sing Your Way Up</a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#languages">Languages</a>
+      <a href="#practice">Practice</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <nav class="langs" aria-label="Languages">
+      <a hreflang="en" href="./" aria-current="page">EN</a>
+      <a hreflang="zh-Hans" href="zh/">中文</a>
+      <a hreflang="ja" href="ja/">日本語</a>
+      <a hreflang="ko" href="ko/">한국어</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow-tags"><span>Mac app</span><span>Free &amp; open source</span><span>Apple silicon</span></p>
+      <h1>Learn any song, one line at a time.</h1>
+      <p class="lede">Bring a song you already own — audio and lyrics in almost any format. Sing Your Way Up aligns them on your Mac, then loops, slows down and transposes a single line until it sits in your voice.</p>
+      <div class="cta-row">
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">Download the preview ↗</a>
+        <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">View source on GitHub ↗</a>
+      </div>
+      <p class="hero-meta"><span>Free, open source (MIT)</span><span>Apple silicon</span><span>macOS 14 or later</span><span>Preview 0.1.48, ad-hoc signed</span><span>No account, no uploads</span></p>
+      <figure class="shot">
+        <div class="shot-frame"><img src="assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="The practice window for a Japanese song: 12 lines aligned to the audio, line 1 selected with its exact time range, kana shown above the lyric and romanization below, next to a Sing This Line button."></div>
+      </figure>
+    </div>
+  </section>
+  <div class="proof-bar">
+    <div class="wrap proof-grid">
+      <p><strong>《春の小川》, line 1 of 12.</strong> The whole song, aligned line by line.</p>
+      <p><strong>Kana above, romanization below.</strong> Sing a language you can't read yet.</p>
+      <p><strong>One button plays only that line.</strong> Loop it, slow it, sing it back.</p>
+    </div>
+  </div>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">How it works</p>
+        <h2>Three steps from a song file to a practice session.</h2>
+        <p class="sub">Recognition, alignment and playback all run locally. No account, no upload, and no music downloads.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Bring your own song</h3>
+          <p>Drop in an audio file with the lyrics you already have: LRC with timings, or plain TXT, Markdown, SRT and VTT. Timed lyrics are ready to practice immediately.</p>
+        </li>
+        <li>
+          <h3>Align it on your Mac</h3>
+          <p>Automatic alignment listens locally with Whisper, optionally separating the vocal first, and records how sure it is about every line boundary. Where the mix is dense, you fix it by hand.</p>
+        </li>
+        <li>
+          <h3>Sing one line at a time</h3>
+          <p>Play or loop a single line, slow it down, leave a gap to sing back, and transpose into a key you can reach. Pass the line, then move to the next one.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">What you get</p>
+        <h2>Built for the part that is actually hard: the next line.</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3>One line, on repeat</h3>
+          <p>Loop the line you selected with a pause long enough to sing it back, and step through the song line by line with ⌘↑ and ⌘↓.</p>
+        </article>
+        <article class="card">
+          <h3>Automatic alignment, on device</h3>
+          <p>Whisper recognises the sung words locally; an optional Spleeter vocal model separates the voice when the mix is crowded. About 190 MB and 39 MB, downloaded in the app only if you want them.</p>
+        </article>
+        <article class="card">
+          <h3>Readings for foreign lyrics</h3>
+          <p>Kana above Japanese lines, romanization under Japanese and Korean lines, Jyutping with tones for Cantonese — enough to sing a language you cannot read yet.</p>
+        </article>
+        <article class="card">
+          <h3>Keys that fit your voice</h3>
+          <p>Transpose a line down until it sits in your range. The app shows the line's span in semitones and how far it has already been lowered for you.</p>
+        </article>
+        <article class="card">
+          <h3>Calibration you can correct</h3>
+          <p>Every boundary is visible on the waveform. Drag, split or merge, read the confidence, then apply the preview or keep the timing you had.</p>
+        </article>
+        <article class="card">
+          <h3>Your library stays on your Mac</h3>
+          <p>Songs, timings and practice progress live in a local library. Lyric search is the only network call, it goes to LRCLIB, and only when you ask for it.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="import">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Import</p>
+        <h2>Bring the files you already have.</h2>
+        <p class="sub">Most files open without a conversion step, and mixed-encoding lyric files are decoded for you.</p>
+      </div>
+      <div class="format-tables">
+        <div class="format-card">
+          <h3>Audio</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">Formats</th><th scope="col">Behaviour</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MP3 · FLAC · M4A/AAC</td><td>Play directly, no conversion.</td></tr>
+              <tr><td>WAV · AIFF · CAF</td><td>Lossless formats open as-is.</td></tr>
+              <tr><td>WMA · APE</td><td>Supported through an optional import component. NCM is not bundled.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="format-card">
+          <h3>Lyrics</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">Formats</th><th scope="col">Behaviour</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>LRC with time codes</td><td>Ready to practice the moment it opens.</td></tr>
+              <tr><td>TXT · Markdown · SRT · VTT</td><td>Aligned on your Mac with the local Whisper model.</td></tr>
+              <tr><td>Dual-language LRC</td><td>The translation sits under each original line.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="fine">Text decoding includes UTF-8, GB18030, Shift JIS and EUC-KR.</p>
+    </div>
+  </section>
+
+  <section class="section band-ink" id="languages">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Foreign-language songs</p>
+        <h2>Learning a song in another language is simpler than it looks.</h2>
+      </div>
+      <div class="lang-grid">
+        <div>
+          <p>Import the original lyrics and let the app find where each line sits. Then practise the same line three ways: read the kana or Jyutping, follow the romanization, and sing it back over the loop — at a speed you choose, in a key you can reach.</p>
+          <ul class="points">
+            <li>Japanese: kana readings above the lyric, romanization below.</li>
+            <li>Korean: romanization under each line. Cantonese: Jyutping with tones.</li>
+            <li>Any language: loop just the line that keeps slipping, slow it down, transpose it.</li>
+          </ul>
+          <figure>
+            <div class="lang-frame"><img src="assets/calibrate.webp" width="2400" height="1233" loading="lazy" decoding="async" alt="The calibration view: a waveform with the selected line's boundaries, its exact time range, and a Boundary Tools menu."></div>
+            <figcaption>Line-by-line calibration: waveform, exact time range, and a preview you can accept or discard.</figcaption>
+          </figure>
+        </div>
+        <p>Lines you have passed are marked, so the ones still waiting stay visible instead of hiding in a wall of text. Readings update as you edit the lyrics, and the practice window keeps the original line and its reading side by side — no dictionary app, no second screen.</p>
+      </div>
+      <aside class="related" aria-labelledby="related-title">
+        <img class="related-logo" src="assets/yomigoyomi.png" alt="" width="56" height="56" loading="lazy">
+        <div class="related-copy">
+          <p class="kicker">From the same developer</p>
+          <h3 id="related-title">Want to read the lyrics first?</h3>
+          <p>Yomigoyomi is a Japanese learning app from the same developer: kana readings above the Japanese text, read-aloud on your Mac, sentence-by-sentence shadowing, and words saved with the sentences you met them in.</p>
+        </div>
+        <a class="button button-ghost" href="https://ixiehao.github.io/Yomigoyomi/" hreflang="en">Try Yomigoyomi ↗</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="practice">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Practice</p>
+        <h2>One line, until it sticks.</h2>
+        <p class="sub">Turn on line pass tracking in Settings and ⌘↩ records a pass; every line you have completed stays marked.</p>
+      </div>
+      <details class="shortcuts">
+        <summary>Keyboard shortcuts</summary>
+        <dl>
+          <div class="sc"><dt>Add songs</dt><dd><kbd>⌘O</kbd></dd></div>
+          <div class="sc"><dt>Open lyrics</dt><dd><kbd>⇧⌘O</kbd></dd></div>
+          <div class="sc"><dt>Play / pause</dt><dd><kbd>Space</kbd></dd></div>
+          <div class="sc"><dt>Pass this line</dt><dd><kbd>⌘↩</kbd></dd></div>
+          <div class="sc"><dt>Previous / next line</dt><dd><kbd>⌘↑</kbd> <kbd>⌘↓</kbd></dd></div>
+          <div class="sc"><dt>Loop this line</dt><dd><kbd>⌘L</kbd></dd></div>
+          <div class="sc"><dt>Edit lyrics</dt><dd><kbd>⌘E</kbd></dd></div>
+          <div class="sc"><dt>Recalibrate this line</dt><dd><kbd>⇧⌘E</kbd></dd></div>
+          <div class="sc"><dt>Undo merge</dt><dd><kbd>⌥⌘Z</kbd></dd></div>
+        </dl>
+      </details>
+      <div class="levels">
+        <article class="level">
+          <span class="badge">🎧 Rookie</span>
+          <h3>Room to breathe</h3>
+          <p>Lyrics usually come slower, with more time to breathe and follow the words.</p>
+        </article>
+        <article class="level">
+          <span class="badge">🎤 Ace</span>
+          <h3>The middle ground</h3>
+          <p>Quicker lines and longer lyrics — somewhere between calm and dense.</p>
+        </article>
+        <article class="level">
+          <span class="badge">👑 Vocal Star</span>
+          <h3>Dense and tight</h3>
+          <p>The lyrics are often dense or tightly spaced. Try slowing down first.</p>
+        </article>
+      </div>
+      <p class="fine">Every song is labelled Rookie, Ace or Vocal Star automatically — estimated only from the lyric pace at original speed, line length, pauses between lines, and how much the lyrics repeat.</p>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Install</p>
+        <h2>The preview build, and what it needs.</h2>
+      </div>
+      <div class="install-grid">
+        <div>
+          <h3>Local components, downloaded only when you want them.</h3>
+          <p>The dictionary, Whisper model and vocal-separation model behind automatic alignment do not ship in the installer. Open Settings → Local Components to install them; installed items show only their status, and the version and build number live in the same window.</p>
+          <ul class="points">
+            <li>Core components: Japanese readings dictionary and the alignment program.</li>
+            <li>Speech recognition model: Whisper small-q5_1, about 190 MB.</li>
+            <li>Vocal separation model: Spleeter 2stems, about 39 MB, MIT licensed.</li>
+          </ul>
+        </div>
+        <figure>
+          <div class="shot-card"><img src="assets/settings.webp" width="540" height="668" loading="lazy" decoding="async" alt="The Settings window: interface language, follow-playback and romanization options, the Line pass tracking switch, installed local components and the current version."></div>
+          <figcaption>The Settings window: line pass tracking, local component status, and the current version.</figcaption>
+        </figure>
+      </div>
+      <div class="req">
+        <div>
+          <h3>Requirements</h3>
+          <ul>
+            <li>An Apple Silicon Mac (arm64).</li>
+            <li>macOS 14 Sonoma or later.</li>
+            <li>Your own audio files and lyrics; the app ships no music.</li>
+            <li>Optional: local models for automatic alignment, downloaded from Settings → Local Components.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>About the preview</h3>
+          <ul>
+            <li>Ad-hoc signed and not notarised by Apple.</li>
+            <li>On first launch, right-click the app and choose Open, or allow it in System Settings → Privacy &amp; Security.</li>
+            <li>Verified on macOS 27.3 with an isolated install and launch; 349 tests run with 35 skipped and none failing, including the built-in trial.</li>
+            <li>MIT licensed. Third-party components and model licences are listed in NOTICE.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="closing">
+        <p>Free, open source, and yours to keep.</p>
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">Download the preview ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">FAQ</p>
+        <h2>Questions people actually ask.</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" id="faq-free">
+          <summary>Is it really free?</summary>
+          <div class="faq-a"><p>Yes. Sing Your Way Up is MIT-licensed open source, and the preview build is a free download. There is no account, no subscription, and nothing to unlock.</p></div>
+        </details>
+        <details class="faq-item" id="faq-models">
+          <summary>Do I have to download models?</summary>
+          <div class="faq-a"><p>Only if you want automatic alignment for untimed lyrics. The Whisper model is about 190 MB and the optional vocal-separation model about 39 MB; both are installed from Settings → Local Components. Lyrics that already carry time codes (LRC) need nothing.</p></div>
+        </details>
+        <details class="faq-item" id="faq-privacy">
+          <summary>What leaves my Mac?</summary>
+          <div class="faq-a"><p>Almost nothing. Recognition, alignment and playback run locally, and your library stays on this Mac. The only network call is the lyric search you trigger yourself, which goes to LRCLIB.</p></div>
+        </details>
+        <details class="faq-item" id="faq-lyrics">
+          <summary>Which lyrics formats can I import?</summary>
+          <div class="faq-a"><p>LRC with time codes is ready to practice immediately. Plain text, Markdown, SRT and VTT are aligned on your Mac with the local Whisper model. Dual-language LRC files show the translation under each original line.</p></div>
+        </details>
+        <details class="faq-item" id="faq-align">
+          <summary>What if a line boundary is wrong?</summary>
+          <div class="faq-a"><p>Every boundary is visible on the waveform. Drag it, split or merge lines, and check the confidence the aligner recorded for each boundary. Preview a correction, apply it, or keep the original timing. ⇧⌘E re-calibrates the current line.</p></div>
+        </details>
+        <details class="faq-item" id="faq-foreign">
+          <summary>Can it help with songs in languages I can't read?</summary>
+          <div class="faq-a"><p>Yes — that is a core use. Japanese lines show kana readings above the lyric and romanization below; Korean lines show romanization; Cantonese shows Jyutping with tones. Loop the line, slow it down, and sing it back.</p></div>
+        </details>
+        <details class="faq-item" id="faq-library">
+          <summary>Where is my library stored?</summary>
+          <div class="faq-a"><p>In a folder on your Mac, together with your timings and practice history. Nothing is synced to a cloud service, and you can back the folder up like any other file.</p></div>
+        </details>
+        <details class="faq-item" id="faq-gatekeeper">
+          <summary>macOS says the app can't be opened.</summary>
+          <div class="faq-a"><p>The preview is ad-hoc signed and not notarised by Apple. Right-click the app and choose Open the first time, or allow it in System Settings → Privacy &amp; Security.</p></div>
+        </details>
+        <details class="faq-item" id="faq-music">
+          <summary>Does it come with songs?</summary>
+          <div class="faq-a"><p>No. You bring your own audio — MP3, FLAC, M4A/AAC, WAV, AIFF and CAF play directly; WMA and APE need an optional import component, and NCM import is not bundled. The app downloads no music.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <p class="foot-title">Sing Your Way Up</p>
+        <p>A free macOS app for learning songs line by line: bring your own audio and lyrics, align them on your Mac, and sing until the line sits in your voice.</p>
+      </div>
+      <nav aria-label="Project links">
+        <p class="foot-title">Project</p>
+        <ul class="foot-list">
+          <li><a href="https://github.com/ixiehao/SingYourWayUp">Source code ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/releases">Releases ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/issues">Issues ↗</a></li>
+          <li><a href="https://github.com/ixiehao/SingYourWayUp/blob/main/NOTICE">Third-party notices ↗</a></li>
+          <li><a href="https://ixiehao.github.io/Yomigoyomi/" hreflang="en">More from the developer: Yomigoyomi ↗</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Languages">
+        <p class="foot-title">Languages</p>
+        <ul class="foot-list">
+          <li><a hreflang="en" href="./">English</a></li>
+          <li><a hreflang="zh-Hans" href="zh/">简体中文</a></li>
+          <li><a hreflang="ja" href="ja/">日本語</a></li>
+          <li><a hreflang="ko" href="ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="star-ask"><a href="https://github.com/ixiehao/SingYourWayUp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>If Sing Your Way Up is useful to you, give it a star on GitHub — it helps more people find it.</span></a></p>
+    <div class="legal">
+      <span>© 2026 ixiehao · Sing Your Way Up</span>
+      <span>MIT License · Preview build, not notarised</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
