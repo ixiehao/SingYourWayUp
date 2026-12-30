@@ -15,7 +15,7 @@ if [[ -n "$identity" ]]; then
         printf '%s\n' 'SINGYOURWAYUP_SIGN_IDENTITY 必须是完整的 Developer ID Application 身份名称。' >&2
         exit 1
     fi
-    if ! security find-identity -v -p codesigning | grep -Fq -- "\"$identity\""; then
+    if ! security find-identity -v -p codesigning | grep -F -- "\"$identity\"" >/dev/null; then
         printf '%s\n' "build-app.sh: 找不到可用的签名身份：$identity" >&2
         exit 1
     fi
@@ -85,12 +85,13 @@ if [[ -x "$media_helper" ]]; then
 fi
 sign_app "$staging"
 codesign --verify --deep --strict --verbose=2 "$staging"
+# Drain tool output fully: grep -q can SIGPIPE codesign under pipefail.
 if [[ -n "$identity" ]]; then
-    if ! codesign -dv --verbose=4 "$staging" 2>&1 | grep -Fq 'Authority=Developer ID Application'; then
+    if ! codesign -dv --verbose=4 "$staging" 2>&1 | grep -F 'Authority=Developer ID Application' >/dev/null; then
         printf '%s\n' 'build-app.sh: 应用未带有 Developer ID Application 签名。' >&2
         exit 1
     fi
-    if ! codesign -d --entitlements :- "$staging" 2>/dev/null | grep -Fq 'com.apple.security.device.audio-input'; then
+    if ! codesign -d --entitlements :- "$staging" 2>/dev/null | grep -F 'com.apple.security.device.audio-input' >/dev/null; then
         printf '%s\n' 'build-app.sh: 应用缺少音频输入 entitlement。' >&2
         exit 1
     fi

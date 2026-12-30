@@ -35,6 +35,9 @@ elif tool == "security":
 elif tool == "codesign":
     if args[0] == "-dv":
         print("Authority=Developer ID Application: Test Fixture\nflags=0x10000(runtime)")
+        if failure == "long-signature-output":
+            # -q exits after a match; a verbose producer then fails with SIGPIPE.
+            print("additional signature details\n" * 20_000)
     elif "--entitlements" in args:
         print("<key>com.apple.security.device.audio-input</key><true/>")
 elif tool == "lipo":
@@ -204,6 +207,12 @@ class PackageDMGTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertFalse(self.output.exists())
         self.assertFalse(self.checksum.exists())
+        self.verify_cleanup()
+
+    def test_signature_checks_drain_verbose_codesign_output(self):
+        result = self.run_package("long-signature-output")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.output.read_bytes(), b"signed candidate DMG stapled")
         self.verify_cleanup()
 
     def test_success_replaces_pair_after_verification_and_preserves_evidence(self):

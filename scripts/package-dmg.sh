@@ -20,7 +20,7 @@ fail() { printf '%s\n' "package-dmg.sh: $*" >&2; exit 1; }
 if [[ -n "$(git status --porcelain)" ]]; then
     fail "发布前请先提交全部改动，保持工作树干净。"
 fi
-security find-identity -v -p codesigning | grep -Fq -- "\"$identity\"" ||
+security find-identity -v -p codesigning | grep -F -- "\"$identity\"" >/dev/null ||
     fail "签名身份不可用：$identity"
 xcrun notarytool history --keychain-profile "$profile" --output-format json >/dev/null ||
     fail "公证钥匙串配置无法认证：$profile"
@@ -136,15 +136,16 @@ require_arm64 "$app/Contents/MacOS/SingYourWayUp"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print SingYourWayUpReleaseRepository' "$app/Contents/Info.plist" 2>/dev/null || true)" == "$repository" ]] ||
     fail "应用 Info.plist 的更新仓库与 $repository 不一致。"
 codesign --verify --deep --strict --verbose=2 "$app"
-codesign -dv --verbose=4 "$app" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
+# Drain codesign output fully so pipefail cannot turn a match into SIGPIPE.
+codesign -dv --verbose=4 "$app" 2>&1 | grep -F 'Authority=Developer ID Application' >/dev/null ||
     fail "应用未带有 Developer ID Application 签名。"
-codesign -dv --verbose=4 "$app" 2>&1 | grep -Fq 'runtime' ||
+codesign -dv --verbose=4 "$app" 2>&1 | grep -F 'runtime' >/dev/null ||
     fail "应用未启用 Hardened Runtime。"
-codesign -d --entitlements :- "$app" 2>/dev/null | grep -Fq 'com.apple.security.device.audio-input' ||
+codesign -d --entitlements :- "$app" 2>/dev/null | grep -F 'com.apple.security.device.audio-input' >/dev/null ||
     fail "应用缺少音频输入 entitlement。"
 if [[ -x "$app/Contents/Helpers/ffmpeg" ]]; then
     codesign --verify --strict --verbose=2 "$app/Contents/Helpers/ffmpeg"
-    codesign -dv --verbose=4 "$app/Contents/Helpers/ffmpeg" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
+    codesign -dv --verbose=4 "$app/Contents/Helpers/ffmpeg" 2>&1 | grep -F 'Authority=Developer ID Application' >/dev/null ||
         fail "FFmpeg 助手未带有 Developer ID Application 签名。"
 fi
 
