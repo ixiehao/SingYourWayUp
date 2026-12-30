@@ -25,8 +25,8 @@
 
 ## 结构化数据与站点文件
 
-- 每页 head 内嵌 JSON-LD `@graph`：`SoftwareApplication`（名称、alternateName、系统要求、版本 0.1.48、0 USD offer、MIT license、downloadUrl、screenshot）+ `WebSite` + `FAQPage`。FAQPage 的九问九答必须与页面上可见的 FAQ 逐条一致，改 FAQ 时两处同步。
-- `sitemap.xml` 只列四个规范 URL，各附 `lastmod`（本次 2026-12-26）与四语 `xhtml:link`（`en`、`zh-Hans`、`ja`、`ko` 及 `x-default`）互指。
+- 每页 head 内嵌 JSON-LD `@graph`：`SoftwareApplication`（名称、alternateName、系统要求、版本 0.1.49、0 USD offer、MIT license、downloadUrl、screenshot）+ `WebSite` + `FAQPage`。FAQPage 的九问九答必须与页面上可见的 FAQ 逐条一致，改 FAQ 时两处同步。
+- `sitemap.xml` 只列四个规范 URL，各附 `lastmod`（本次 2026-12-30）与四语 `xhtml:link`（`en`、`zh-Hans`、`ja`、`ko` 及 `x-default`）互指。
 - `robots.txt` 全站 Allow 并显式欢迎 AI 爬虫（GPTBot、OAI-SearchBot、ChatGPT-User、ClaudeBot、Claude-SearchBot、Claude-User、Claude-Web、anthropic-ai、PerplexityBot、Google-Extended、Applebot、Applebot-Extended、CCBot），附 Sitemap 行。
 - `llms.txt` 汇总产品事实（要求、格式、模型、快捷键、隐私口径），`Pages` 段链接四语 Markdown 镜像，供 AI 检索。
 - 四个语言目录各有一份 `index.md` Markdown 镜像（标题、`>` 摘要、`<canonical>`、流程/功能/导入/练习/安装/下载与源码）。每页 head 同时声明 `<link rel="alternate" type="text/markdown" href="…/index.md">`（子语言在各自目录下）与 `<link rel="describedby" type="text/plain" href="…/llms.txt">`；改正文事实时同步镜像。

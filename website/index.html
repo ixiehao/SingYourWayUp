@@ -42,7 +42,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "macOS 14 or later",
       "processorRequirements": "Apple Silicon",
-      "softwareVersion": "0.1.48",
+      "softwareVersion": "0.1.49",
       "url": "https://ixiehao.github.io/SingYourWayUp/",
       "downloadUrl": "https://github.com/ixiehao/SingYourWayUp/releases/latest",
       "screenshot": "https://ixiehao.github.io/SingYourWayUp/assets/practice.webp",
@@ -97,7 +97,7 @@
         {
           "@type": "Question",
           "name": "macOS says the app can't be opened.",
-          "acceptedAnswer": { "@type": "Answer", "text": "The preview is ad-hoc signed and not notarised by Apple. Right-click the app and choose Open the first time, or allow it in System Settings → Privacy & Security." }
+          "acceptedAnswer": { "@type": "Answer", "text": "The app is Developer ID signed and notarized by Apple, so it opens normally. If macOS still warns, for example after an interrupted download, download the DMG again and drag the app to Applications, or allow it in System Settings → Privacy & Security." }
         },
         {
           "@type": "Question",
@@ -144,7 +144,7 @@
         <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">Download the preview ↗</a>
         <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">View source on GitHub ↗</a>
       </div>
-      <p class="hero-meta"><span>Free, open source (MIT)</span><span>Apple silicon</span><span>macOS 14 or later</span><span>Preview 0.1.48, ad-hoc signed</span><span>No account, no uploads</span></p>
+      <p class="hero-meta"><span>Free, open source (MIT)</span><span>Apple silicon</span><span>macOS 14 or later</span><span>Preview 0.1.49, Developer ID signed and notarized</span><span>No account, no uploads</span></p>
       <figure class="shot">
         <div class="shot-frame"><img src="assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="The practice window for a Japanese song: 12 lines aligned to the audio, line 1 selected with its exact time range, kana shown above the lyric and romanization below, next to a Sing This Line button."></div>
       </figure>
@@ -365,8 +365,8 @@
         <div>
           <h3>About the preview</h3>
           <ul>
-            <li>Ad-hoc signed and not notarised by Apple.</li>
-            <li>On first launch, right-click the app and choose Open, or allow it in System Settings → Privacy &amp; Security.</li>
+            <li>Developer ID signed and notarized by Apple.</li>
+            <li>Drag the app into Applications and open it normally; no special first-launch step is needed.</li>
             <li>Verified on macOS 27.3 with an isolated install and launch; 366 tests run with 37 skipped and none failing, including the built-in trial.</li>
             <li>MIT licensed. Third-party components and model licences are listed in NOTICE.</li>
           </ul>
@@ -416,7 +416,7 @@
         </details>
         <details class="faq-item" id="faq-gatekeeper">
           <summary>macOS says the app can't be opened.</summary>
-          <div class="faq-a"><p>The preview is ad-hoc signed and not notarised by Apple. Right-click the app and choose Open the first time, or allow it in System Settings → Privacy &amp; Security.</p></div>
+          <div class="faq-a"><p>The app is Developer ID signed and notarized by Apple, so it opens normally. If macOS still warns, for example after an interrupted download, download the DMG again and drag the app to Applications, or allow it in System Settings → Privacy &amp; Security.</p></div>
         </details>
         <details class="faq-item" id="faq-music">
           <summary>Does it come with songs?</summary>
@@ -458,7 +458,7 @@
     <p class="star-ask"><a href="https://github.com/ixiehao/SingYourWayUp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>If Sing Your Way Up is useful to you, give it a star on GitHub — it helps more people find it.</span></a></p>
     <div class="legal">
       <span>© 2026 ixiehao · Sing Your Way Up</span>
-      <span>MIT License · Preview build, not notarised</span>
+      <span>MIT License · Developer ID signed, notarized</span>
     </div>
   </div>
 </footer>

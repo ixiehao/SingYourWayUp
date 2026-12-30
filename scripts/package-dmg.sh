@@ -4,8 +4,26 @@ cd "$(dirname "$0")/.."
 source scripts/legacy-environment.sh
 project="$PWD"
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)
+build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Resources/Info.plist)
 app="$project/.build/SingYourWayUp.app"
-output="${SINGYOURWAYUP_DMG_OUTPUT:-$project/dist/SingYourWayUp-$version-Mac-AppleSilicon-Preview.dmg}"
+identity="${SINGYOURWAYUP_SIGN_IDENTITY:-}"
+profile="${SINGYOURWAYUP_NOTARY_PROFILE:-}"
+output="${SINGYOURWAYUP_DMG_OUTPUT:-$project/dist/SingYourWayUp-$version-Mac-AppleSilicon-Notarized.dmg}"
+evidence_root="${SINGYOURWAYUP_NOTARY_EVIDENCE_DIR:-$project/dist/notary-evidence/v$version}"
+fail() { printf '%s\n' "package-dmg.sh: $*" >&2; exit 1; }
+
+[[ "$identity" == "Developer ID Application: "* ]] ||
+    fail "正式发布需要设置 SINGYOURWAYUP_SIGN_IDENTITY=\"Developer ID Application: ...\"。"
+[[ -n "$profile" ]] ||
+    fail "正式发布需要设置 SINGYOURWAYUP_NOTARY_PROFILE 为已保存的 notarytool 钥匙串配置名。"
+if [[ -n "$(git status --porcelain)" ]]; then
+    fail "发布前请先提交全部改动，保持工作树干净。"
+fi
+security find-identity -v -p codesigning | grep -Fq -- "\"$identity\"" ||
+    fail "签名身份不可用：$identity"
+xcrun notarytool history --keychain-profile "$profile" --output-format json >/dev/null ||
+    fail "公证钥匙串配置无法认证：$profile"
+printf '%s\n' "package-dmg.sh: 使用签名身份 $identity，公证配置 $profile"
 
 # Pick the first Python that can actually build the disk image: an explicit
 # override, then the known local venv, then whatever python3 is on PATH.
@@ -30,10 +48,7 @@ resolve_dmg_python() {
     return 1
 }
 if ! dmg_python="$(resolve_dmg_python)"; then
-    printf '%s\n' 'package-dmg.sh: 找不到可导入 dmgbuild、ds_store、mac_alias 的 Python。' >&2
-    printf '%s\n' '  可安装依赖：python3 -m pip install dmgbuild ds_store mac_alias' >&2
-    printf '%s\n' '  或通过 SINGYOURWAYUP_DMG_PYTHON=/path/to/python3 指定解释器。' >&2
-    exit 1
+    fail "找不到可导入 dmgbuild、ds_store、mac_alias 的 Python。可安装：python3 -m pip install dmgbuild ds_store mac_alias，或通过 SINGYOURWAYUP_DMG_PYTHON 指定解释器。"
 fi
 printf '%s\n' "package-dmg.sh: 使用 Python $dmg_python"
 
@@ -41,9 +56,7 @@ if [[ -e "$output" ]]; then
     if [[ "${SINGYOURWAYUP_DMG_FORCE:-0}" == "1" ]]; then
         rm -f "$output" "$output.sha256"
     else
-        printf '%s\n' "package-dmg.sh: 目标镜像已存在：$output" >&2
-        printf '%s\n' '  请先移除或改名旧文件，或设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖后重试。' >&2
-        exit 1
+        fail "目标镜像已存在：$output。请移除旧文件，或设置 SINGYOURWAYUP_DMG_FORCE=1 覆盖。"
     fi
 fi
 
@@ -51,22 +64,73 @@ require_arm64() {
     local binary="$1"
     local archs
     archs="$(lipo -archs "$binary" | xargs)"
-    if [[ "$archs" != "arm64" ]]; then
-        printf '%s\n' "package-dmg.sh: 产物架构为 [$archs]，预期仅含 arm64（Apple Silicon）。" >&2
-        exit 1
-    fi
+    [[ "$archs" == "arm64" ]] ||
+        fail "产物架构为 [$archs]，预期仅含 arm64（Apple Silicon）。"
 }
 
-mkdir -p "$(dirname "$output")" .build/dmg-work/mount .build/module-cache
-CONFIGURATION=release ./scripts/build-app.sh
+mkdir -p "$(dirname "$output")" "$project/.build/dmg-work/mount" "$project/.build/module-cache" "$evidence_root"
+artifact="$(basename "$output")"
+staged_output="$project/.build/dmg-work/$artifact"
+mount="$project/.build/dmg-work/mount"
+mounted=false
+cleanup() {
+    if [[ "$mounted" == true ]]; then hdiutil detach "$mount" -quiet || true; fi
+    rm -f "$staged_output"
+}
+trap cleanup EXIT
+
+SINGYOURWAYUP_SIGN_IDENTITY="$identity" CONFIGURATION=release ./scripts/build-app.sh
 require_arm64 "$app/Contents/MacOS/SingYourWayUp"
-codesign --verify --deep --strict "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
+codesign -dv --verbose=4 "$app" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
+    fail "应用未带有 Developer ID Application 签名。"
+codesign -dv --verbose=4 "$app" 2>&1 | grep -Fq 'runtime' ||
+    fail "应用未启用 Hardened Runtime。"
+codesign -d --entitlements :- "$app" 2>/dev/null | grep -Fq 'com.apple.security.device.audio-input' ||
+    fail "应用缺少音频输入 entitlement。"
+if [[ -x "$app/Contents/Helpers/ffmpeg" ]]; then
+    codesign --verify --strict --verbose=2 "$app/Contents/Helpers/ffmpeg"
+    codesign -dv --verbose=4 "$app/Contents/Helpers/ffmpeg" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
+        fail "FFmpeg 助手未带有 Developer ID Application 签名。"
+fi
+
 swift -module-cache-path "$project/.build/module-cache" scripts/dmg-background.swift "$project/.build/dmg-work/background.png"
-"$dmg_python" -m dmgbuild -s scripts/dmg-layout.py -D app="$app" -D background="$project/.build/dmg-work/background.png" "歌王练成记 $version" "$output"
-hdiutil verify "$output"
-hdiutil attach -readonly -noverify -noautoopen -mountpoint "$project/.build/dmg-work/mount" "$output" >/dev/null
-trap 'hdiutil detach "$project/.build/dmg-work/mount" -quiet || true' EXIT
-"$dmg_python" scripts/dmg-layout.py "$project/.build/dmg-work/mount"
-codesign --verify --deep --strict "$project/.build/dmg-work/mount/SingYourWayUp.app"
-require_arm64 "$project/.build/dmg-work/mount/SingYourWayUp.app/Contents/MacOS/SingYourWayUp"
-(cd "$(dirname "$output")" && shasum -a 256 "$(basename "$output")" > "$(basename "$output").sha256")
+rm -f "$staged_output"
+"$dmg_python" -m dmgbuild -s scripts/dmg-layout.py -D app="$app" -D background="$project/.build/dmg-work/background.png" "歌王练成记 $version" "$staged_output"
+hdiutil verify "$staged_output"
+codesign --force --timestamp --sign "$identity" --identifier "dev.phrasesing.app.dmg.arm64" "$staged_output"
+codesign --verify --strict --verbose=2 "$staged_output"
+
+cp -p "$staged_output" "$evidence_root/$artifact"
+(cd "$evidence_root" && shasum -a 256 "$artifact" > submitted.sha256)
+xcrun notarytool submit "$staged_output" --keychain-profile "$profile" --output-format json | tee "$evidence_root/submission.json"
+submission_id="$(plutil -extract id raw -o - "$evidence_root/submission.json")"
+printf 'Apple 公证提交 ID：%s\n' "$submission_id"
+xcrun notarytool wait "$submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence_root/result.json"
+xcrun notarytool log "$submission_id" --keychain-profile "$profile" "$evidence_root/notary-log.json"
+status="$(plutil -extract status raw -o - "$evidence_root/result.json")"
+[[ "$status" == "Accepted" ]] || fail "Apple 公证未通过（$status），提交 ID：$submission_id"
+xcrun stapler staple "$staged_output"
+xcrun stapler validate "$staged_output"
+codesign --verify --strict --verbose=2 "$staged_output"
+spctl --assess --type open --context context:primary-signature --verbose=4 "$staged_output" ||
+    fail "spctl 未能认可已公证的磁盘映像。"
+
+hdiutil attach -readonly -noverify -noautoopen -mountpoint "$mount" "$staged_output" >/dev/null
+mounted=true
+"$dmg_python" scripts/dmg-layout.py "$mount"
+mounted_app="$mount/SingYourWayUp.app"
+codesign --verify --deep --strict --verbose=2 "$mounted_app"
+require_arm64 "$mounted_app/Contents/MacOS/SingYourWayUp"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$mounted_app/Contents/Info.plist")" == "$version" ]] ||
+    fail "镜像内应用版本与 Info.plist 不一致。"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$mounted_app/Contents/Info.plist")" == "$build" ]] ||
+    fail "镜像内应用构建号与 Info.plist 不一致。"
+spctl --assess --type execute --verbose=4 "$mounted_app" ||
+    fail "spctl 未能认可镜像内的应用。"
+hdiutil detach "$mount" -quiet
+mounted=false
+
+mv "$staged_output" "$output"
+(cd "$(dirname "$output")" && shasum -a 256 "$artifact" > "$artifact.sha256" && shasum -a 256 -c "$artifact.sha256")
+printf '%s\n' "$output"

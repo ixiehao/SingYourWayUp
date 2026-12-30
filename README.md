@@ -47,17 +47,17 @@ Supported audio: MP3, FLAC, M4A, AAC, WAV, AIFF and CAF, plus WMA and APE when t
 
 ## Install
 
-The current preview is **0.1.48**. Download the DMG from [Releases](https://github.com/ixiehao/SingYourWayUp/releases/latest) and drag the app into Applications.
+The current preview is **0.1.49**. Download the DMG from [Releases](https://github.com/ixiehao/SingYourWayUp/releases/latest) and drag the app into Applications.
 
 - **Requirements:** an Apple Silicon Mac (arm64) and macOS 14 Sonoma or later.
-- **First launch:** the preview is ad-hoc signed and not notarised. Right-click the app and choose **Open**, or allow it in System Settings → Privacy & Security.
+- **First launch:** the app is Developer ID signed and notarized by Apple. Open the DMG, drag **Sing Your Way Up** into Applications, and open it normally.
 - **Models:** nobody has to install anything to try the built-in practice demo. For automatic alignment, open **Settings → Local Components** and install the core components, the Whisper model and, optionally, the vocal separation model.
 
 <img src="website/assets/settings.webp" width="380" alt="The Settings window: interface language, follow-the-lyrics and romanization options, the Line pass tracking switch, installed local components and the current version">
 
 *Settings: line pass tracking, local component status, and the version and build number.*
 
-**Verification.** The 0.1.48 preview was installed in isolation and launched with an isolated data directory on macOS 27.3; `codesign --verify --deep --strict` passes for the ad-hoc signature, and the bundle reports 0.1.48 (60) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 366 tests with 37 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
+**Verification.** The 0.1.49 release was installed in isolation and launched with an isolated data directory on macOS 27.3; the app is signed with a Developer ID (`codesign --verify --deep --strict` passes), carries Hardened Runtime and the audio-input entitlement, and the DMG is notarized and stapled (`xcrun stapler validate` and `spctl --assess` pass). The bundle reports 0.1.49 (61) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 366 tests with 37 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
 
 ## Build from source
 
@@ -92,7 +92,7 @@ Optional helpers: `./scripts/build-whisper.sh` builds the local alignment progra
 - 逐句播放与循环、留空档跟唱、0.5× 慢速、降调；日语假名、日语和韩语罗马字、粤语粤拼辅助；每首歌自动标注跟唱难度（小白/达人/歌王）；可选的麦克风音准面板；「学习过关」默认关闭，可在「设置 → 练唱」开启。
 - 自动校准用 Whisper 在本机识别演唱，可选 Spleeter 人声分离模型（约 190 MB 与 39 MB，需要时在应用内下载）；人声模型缺失、损坏或分离失败时，自动改用原曲完成逐句复核。
 - 歌曲、时间码和练习进度保存在本机曲库；只在主动搜索歌词时向 LRCLIB 发送查询。软件不提供音乐下载。
-- 预览版 0.1.48 适用于 Apple Silicon、macOS 14 或更高版本，采用 ad-hoc 签名，未经 Apple 公证。
+- 0.1.49 适用于 Apple Silicon、macOS 14 或更高版本，使用 Developer ID 签名，并已通过 Apple 公证。
 
 **想把歌词先读懂？** 同作者的日语学习应用 [Yomigoyomi（日语每日一读）](https://ixiehao.github.io/Yomigoyomi/zh-hans/) 为日语原文加假名注音，可听本机朗读、逐句跟读；遇到生词还能连同原句一起收藏复习。
 

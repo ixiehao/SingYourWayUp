@@ -4,7 +4,7 @@
 
 ## 本机运行
 
-可用 Xcode 提供的 Swift 工具链构建 0.1.48 Apple Silicon 预览版。下列命令中的 CMake 只用于编译可选的对齐组件。
+可用 Xcode 提供的 Swift 工具链构建 0.1.49 Apple Silicon 版本。下列命令中的 CMake 只用于编译可选的对齐组件。
 
 ```sh
 # 可选：为本机开发编译自动对齐程序和准备音频格式组件。
@@ -19,9 +19,9 @@
 open .build/SingYourWayUp.app
 ```
 
-应用与日语词典、Whisper 命令行程序分别交付。在“本机依赖与对齐模型”中可下载并安装基础组件和 Whisper 权重，下载后会校验文件。普通混音可安装约 39 MB 的 [Spleeter 2stems 人声分离模型](https://huggingface.co/ark-tech/spleeter-2stems-coreml/tree/b1ae6a0b706d2843d658a800852471eb3810c852)，也可以提供同时间轴的人声轨。Deezer Research 的[论文](https://doi.org/10.21105/joss.02154)明确将预训练权重列入 MIT 许可。已安装的组件只显示安装状态。开发包使用 ad-hoc 签名，最低系统声明为 macOS 14，目前已实测的是 Apple Silicon 上的 macOS 27.3。
+应用与日语词典、Whisper 命令行程序分别交付。在“本机依赖与对齐模型”中可下载并安装基础组件和 Whisper 权重，下载后会校验文件。普通混音可安装约 39 MB 的 [Spleeter 2stems 人声分离模型](https://huggingface.co/ark-tech/spleeter-2stems-coreml/tree/b1ae6a0b706d2843d658a800852471eb3810c852)，也可以提供同时间轴的人声轨。Deezer Research 的[论文](https://doi.org/10.21105/joss.02154)明确将预训练权重列入 MIT 许可。已安装的组件只显示安装状态。源码本地构建默认使用 ad-hoc 签名；正式发布包使用 Developer ID 签名，并已通过 Apple 公证（Developer ID 签名）。最低系统声明为 macOS 14，目前已实测的是 Apple Silicon 上的 macOS 27.3。
 
-使用 `./scripts/package-dmg.sh` 重新构建 Release 应用并打包到 `dist/`。脚本需要可导入 `dmgbuild`、`ds_store` 和 `mac_alias` 的 Python，可用 `SINGYOURWAYUP_DMG_PYTHON` 指定解释器；未指定时会依次尝试本机已有虚拟环境和 `PATH` 中的 `python3`，全部不可用会提示安装命令。目标镜像已存在时默认报错退出，需移除旧文件或设置 `SINGYOURWAYUP_DMG_FORCE=1` 才会覆盖。
+使用 `./scripts/package-dmg.sh` 重新构建 Release 应用并打包为 `dist/SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg`（附 `.sha256`）。正式发布需设置 `SINGYOURWAYUP_SIGN_IDENTITY`（`Developer ID Application: ...`）与 `SINGYOURWAYUP_NOTARY_PROFILE`（`notarytool` 钥匙串配置名）；脚本以 Developer ID、Hardened Runtime 与音频输入 entitlement 签名应用，再签名 DMG、提交 Apple 公证、staple 并校验，公证记录保存在 `dist/notary-evidence/`。脚本还需要可导入 `dmgbuild`、`ds_store` 和 `mac_alias` 的 Python，可用 `SINGYOURWAYUP_DMG_PYTHON` 指定解释器；未指定时会依次尝试本机已有虚拟环境和 `PATH` 中的 `python3`，全部不可用会提示安装命令。目标镜像已存在时默认报错退出，需移除旧文件或设置 `SINGYOURWAYUP_DMG_FORCE=1` 才会覆盖。详细流程见 [发布与维护](RELEASING.md)。
 
 从旧版升级时，使用新的 `SingYourWayUp.app`。旧版 `PhraseSing.app` 可能仍显示在「应用程序」中；确认新应用和曲库正常后，可自行移除旧应用副本。系统应用标识保持不变，程序会继续读取已有的数据目录，不会迁移或覆盖曲库。[名称与兼容约定](naming.md)
 

@@ -36,7 +36,7 @@ Sing Your Way Up (歌王练成记) is a free, MIT-licensed macOS app for learnin
 
 - An Apple Silicon Mac (arm64) with macOS 14 Sonoma or later.
 - Your own audio files and lyrics; the app ships no music.
-- Preview 0.1.48 is ad-hoc signed and not notarised: on first launch, right-click the app and choose Open, or allow it in System Settings → Privacy & Security.
+- The 0.1.49 preview is Developer ID signed and notarized by Apple: drag the app into Applications and open it normally.
 - Local components (readings dictionary, Whisper small-q5_1 about 190 MB, Spleeter 2stems about 39 MB, MIT) are installed from Settings → Local Components.
 
 ## Download and source

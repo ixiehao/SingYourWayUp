@@ -42,7 +42,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "macOS 14 以降",
       "processorRequirements": "Apple Silicon",
-      "softwareVersion": "0.1.48",
+      "softwareVersion": "0.1.49",
       "url": "https://ixiehao.github.io/SingYourWayUp/ja/",
       "downloadUrl": "https://github.com/ixiehao/SingYourWayUp/releases/latest",
       "screenshot": "https://ixiehao.github.io/SingYourWayUp/assets/practice.webp",
@@ -97,7 +97,7 @@
         {
           "@type": "Question",
           "name": "macOS がアプリを開けないと言います。",
-          "acceptedAnswer": { "@type": "Answer", "text": "プレビュー版は ad-hoc 署名で、Apple の公証を受けていません。初回はアプリを右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で許可してください。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "Developer ID で署名し、Apple の公証を受けているため、通常はそのまま開けます。ダウンロードが途中で切れた場合などに警告が出たら、DMG をダウンロードし直してアプリを「アプリケーション」にドラッグするか、「システム設定 → プライバシーとセキュリティ」で許可してください。" }
         },
         {
           "@type": "Question",
@@ -144,7 +144,7 @@
         <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">プレビュー版をダウンロード ↗</a>
         <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">GitHub でソースを見る ↗</a>
       </div>
-      <p class="hero-meta"><span>無料・オープンソース（MIT）</span><span>Apple Silicon</span><span>macOS 14 以降</span><span>プレビュー 0.1.48、ad-hoc 署名</span><span>アカウント不要・アップロードなし</span></p>
+      <p class="hero-meta"><span>無料・オープンソース（MIT）</span><span>Apple Silicon</span><span>macOS 14 以降</span><span>プレビュー 0.1.49、Developer ID 署名・公証済み</span><span>アカウント不要・アップロードなし</span></p>
       <figure class="shot">
         <div class="shot-frame"><img src="../assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="練習画面：日本語の曲が全 12 行そろい、1 行目が選ばれて正確な時間範囲が表示され、歌詞の上にかな、下にローマ字、横に「この行を歌う」ボタンがあります。"></div>
       </figure>
@@ -365,8 +365,8 @@
         <div>
           <h3>プレビュー版について</h3>
           <ul>
-            <li>ad-hoc 署名で、Apple の公証は受けていません。</li>
-            <li>初回起動はアプリを右クリックして「開く」、または「システム設定 → プライバシーとセキュリティ」で許可します。</li>
+            <li>Developer ID で署名し、Apple の公証を受けています。</li>
+            <li>アプリを「アプリケーション」にドラッグするだけで開け、初回の追加操作は不要です。</li>
             <li>macOS 27.3 で隔離インストール・起動を確認済み。テストは 366 件実行、37 件スキップ、失敗 0 件（内蔵の試し歌いを含む）。</li>
             <li>MIT ライセンス。サードパーティ製コンポーネントとモデルのライセンスは NOTICE に記載しています。</li>
           </ul>
@@ -416,7 +416,7 @@
         </details>
         <details class="faq-item" id="faq-gatekeeper">
           <summary>macOS がアプリを開けないと言います。</summary>
-          <div class="faq-a"><p>プレビュー版は ad-hoc 署名で、Apple の公証を受けていません。初回はアプリを右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で許可してください。</p></div>
+          <div class="faq-a"><p>Developer ID で署名し、Apple の公証を受けているため、通常はそのまま開けます。ダウンロードが途中で切れた場合などに警告が出たら、DMG をダウンロードし直してアプリを「アプリケーション」にドラッグするか、「システム設定 → プライバシーとセキュリティ」で許可してください。</p></div>
         </details>
         <details class="faq-item" id="faq-music">
           <summary>曲は同梱されていますか？</summary>
@@ -458,7 +458,7 @@
     <p class="star-ask"><a href="https://github.com/ixiehao/SingYourWayUp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Sing Your Way Up が役に立ったら、GitHub でスターを付けていただけると嬉しいです。</span></a></p>
     <div class="legal">
       <span>© 2026 ixiehao · Sing Your Way Up</span>
-      <span>MIT ライセンス · プレビュー版、未公証</span>
+      <span>MIT ライセンス · Developer ID 署名・公証済み</span>
     </div>
   </div>
 </footer>

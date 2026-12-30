@@ -8,6 +8,27 @@ if [[ -n "$release_repository" && ! "$release_repository" =~ ^[A-Za-z0-9-]+/[A-Z
     printf '%s\n' 'SINGYOURWAYUP_RELEASE_REPOSITORY must be a GitHub owner/repository.' >&2
     exit 1
 fi
+identity="${SINGYOURWAYUP_SIGN_IDENTITY:-}"
+entitlements="${SINGYOURWAYUP_ENTITLEMENTS:-$PWD/Resources/SingYourWayUp.entitlements}"
+if [[ -n "$identity" ]]; then
+    if [[ "$identity" != "Developer ID Application: "* ]]; then
+        printf '%s\n' 'SINGYOURWAYUP_SIGN_IDENTITY 必须是完整的 Developer ID Application 身份名称。' >&2
+        exit 1
+    fi
+    if ! security find-identity -v -p codesigning | grep -Fq -- "\"$identity\""; then
+        printf '%s\n' "build-app.sh: 找不到可用的签名身份：$identity" >&2
+        exit 1
+    fi
+    if [[ ! -f "$entitlements" ]]; then
+        printf '%s\n' "build-app.sh: 找不到 entitlements 文件：$entitlements" >&2
+        exit 1
+    fi
+    sign_helper() { codesign --force --options runtime --timestamp --sign "$identity" "$1"; }
+    sign_app() { codesign --force --options runtime --timestamp --sign "$identity" --entitlements "$entitlements" "$1"; }
+else
+    sign_helper() { codesign --force --sign - "$1"; }
+    sign_app() { codesign --force --sign - "$1"; }
+fi
 export SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-$PWD/.build/module-cache}"
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/.build/module-cache}"
 mkdir -p "$SWIFTPM_MODULECACHE_OVERRIDE" "$CLANG_MODULE_CACHE_PATH"
@@ -54,16 +75,26 @@ ncm_helper="${SINGYOURWAYUP_BUILD_NCMDUMP:-$PWD/.build/ncmdump/ncmdump}"
 if [[ "${SINGYOURWAYUP_BUNDLE_NCM_HELPER:-0}" == "1" && -x "$ncm_helper" ]]; then
     mkdir -p "$staging/Contents/Helpers"
     install -m 755 "$ncm_helper" "$staging/Contents/Helpers/ncmdump"
-    codesign --force --sign - "$staging/Contents/Helpers/ncmdump"
+    sign_helper "$staging/Contents/Helpers/ncmdump"
 fi
 media_helper="${SINGYOURWAYUP_BUILD_FFMPEG:-$PWD/.build/media-codec/ffmpeg}"
 if [[ -x "$media_helper" ]]; then
     mkdir -p "$staging/Contents/Helpers"
     install -m 755 "$media_helper" "$staging/Contents/Helpers/ffmpeg"
-    codesign --force --sign - "$staging/Contents/Helpers/ffmpeg"
+    sign_helper "$staging/Contents/Helpers/ffmpeg"
 fi
-codesign --force --sign - "$staging"
-codesign --verify --deep --strict "$staging"
+sign_app "$staging"
+codesign --verify --deep --strict --verbose=2 "$staging"
+if [[ -n "$identity" ]]; then
+    if ! codesign -dv --verbose=4 "$staging" 2>&1 | grep -Fq 'Authority=Developer ID Application'; then
+        printf '%s\n' 'build-app.sh: 应用未带有 Developer ID Application 签名。' >&2
+        exit 1
+    fi
+    if ! codesign -d --entitlements :- "$staging" 2>/dev/null | grep -Fq 'com.apple.security.device.audio-input'; then
+        printf '%s\n' 'build-app.sh: 应用缺少音频输入 entitlement。' >&2
+        exit 1
+    fi
+fi
 # Swap the finished bundle in at the end so a failed build never leaves an
 # older, working .app deleted or half-assembled.
 rm -rf "$previous"
