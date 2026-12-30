@@ -30,10 +30,11 @@ SINGYOURWAYUP_NOTARY_PROFILE=<钥匙串配置名> \
 脚本要求工作树干净、签名身份与公证配置可用，随后：
 
 1. 以正式身份重新运行 `build-app.sh`，校验应用及嵌套助手的 Developer ID 签名、Hardened Runtime、entitlement 与 `arm64`。
-2. 生成 `SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 到 `.build/dmg-work/`，并用同一身份签名、校验 DMG。
-3. 把待公证副本与 `submitted.sha256` 保存到公证记录目录，执行 `notarytool submit`、`wait`、`log`，要求结果为 `Accepted`。
-4. 执行 `stapler staple` / `stapler validate`、`codesign --verify` 与 `spctl --assess --type open`。
-5. 挂载镜像，校验布局脚本、镜像内应用的签名、架构、版本号和 `spctl --assess --type execute`，再写出 `dist/SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 与同名 `.sha256` 并自检。
+2. 把应用压缩成 zip 提交 Apple 公证（`notarytool submit`、`wait`、`log`，记录存为公证记录目录下的 `app-submission.json`、`app-result.json`、`app-notary-log.json`），要求结果为 `Accepted` 后 `stapler staple` / `stapler validate` 应用本身，再重新校验签名。这样用户从 DMG 拖出应用后，离线也能通过 Gatekeeper。
+3. 生成 `SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 到 `.build/dmg-work/`，并用同一身份签名、校验 DMG。
+4. 把待公证副本与 `submitted.sha256` 保存到公证记录目录，执行 `notarytool submit`、`wait`、`log`，要求结果为 `Accepted`。
+5. 执行 `stapler staple` / `stapler validate`、`codesign --verify` 与 `spctl --assess --type open`。
+6. 挂载镜像，校验布局脚本、镜像内应用的公证票据（`stapler validate`）、签名、架构、版本号和 `spctl --assess --type execute`，再写出 `dist/SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 与同名 `.sha256` 并自检。
 
 可选环境变量：
 

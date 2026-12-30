@@ -76,7 +76,7 @@ mount="$project/.build/dmg-work/mount"
 mounted=false
 cleanup() {
     if [[ "$mounted" == true ]]; then hdiutil detach "$mount" -quiet || true; fi
-    rm -f "$staged_output"
+    rm -f "$staged_output" "$project/.build/dmg-work/SingYourWayUp-$version.zip"
 }
 trap cleanup EXIT
 
@@ -96,6 +96,23 @@ if [[ -x "$app/Contents/Helpers/ffmpeg" ]]; then
     codesign -dv --verbose=4 "$app/Contents/Helpers/ffmpeg" 2>&1 | grep -Fq 'Authority=Developer ID Application' ||
         fail "FFmpeg 助手未带有 Developer ID Application 签名。"
 fi
+
+# Notarize and staple the app itself before it goes into the disk image, so
+# Gatekeeper can validate it offline after the user drags it out of the DMG.
+app_zip="$project/.build/dmg-work/SingYourWayUp-$version.zip"
+rm -f "$app_zip"
+ditto -c -k --keepParent "$app" "$app_zip"
+xcrun notarytool submit "$app_zip" --keychain-profile "$profile" --output-format json | tee "$evidence_root/app-submission.json"
+app_submission_id="$(plutil -extract id raw -o - "$evidence_root/app-submission.json")"
+printf '应用公证提交 ID：%s\n' "${app_submission_id}"
+xcrun notarytool wait "$app_submission_id" --keychain-profile "$profile" --output-format json | tee "$evidence_root/app-result.json"
+xcrun notarytool log "$app_submission_id" --keychain-profile "$profile" "$evidence_root/app-notary-log.json"
+app_status="$(plutil -extract status raw -o - "$evidence_root/app-result.json")"
+[[ "$app_status" == "Accepted" ]] || fail "应用公证未通过（${app_status}），提交 ID：${app_submission_id}"
+rm -f "$app_zip"
+xcrun stapler staple "$app"
+xcrun stapler validate "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
 
 swift -module-cache-path "$project/.build/module-cache" scripts/dmg-background.swift "$project/.build/dmg-work/background.png"
 rm -f "$staged_output"
@@ -123,6 +140,8 @@ hdiutil attach -readonly -noverify -noautoopen -mountpoint "$mount" "$staged_out
 mounted=true
 "$dmg_python" scripts/dmg-layout.py "$mount"
 mounted_app="$mount/SingYourWayUp.app"
+xcrun stapler validate "$mounted_app" ||
+    fail "镜像内应用没有已装订的公证票据。"
 codesign --verify --deep --strict --verbose=2 "$mounted_app"
 require_arm64 "$mounted_app/Contents/MacOS/SingYourWayUp"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$mounted_app/Contents/Info.plist")" == "$version" ]] ||
