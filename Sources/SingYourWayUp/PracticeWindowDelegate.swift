@@ -1,10 +1,48 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 
 @MainActor
 final class PracticeWindowDelegate: NSObject, NSApplicationDelegate {
     private weak var practiceWindow: NSWindow?
     var openPracticeWindow: (() -> Void)?
+    /// Runs before the practice window is torn down so playback, the microphone
+    /// and guide tones never outlive the window they belong to.
+    var onPracticeWindowClose: (() -> Void)?
+    var onTerminate: (() -> Void)?
+    var onAudioConfigurationChange: ((Any?) -> Void)?
+
+    /// Wires the model once the practice window first appears. The hooks live
+    /// on the delegate so closing the window cannot leave audio running or
+    /// lose playback progress, and termination still saves afterwards.
+    func attach(model: PracticeModel) {
+        onPracticeWindowClose = { [weak model] in
+            guard let model else { return }
+            model.pause()
+            model.feedback.stop()
+            model.stopGuideTone()
+            model.save()
+        }
+        onTerminate = { [weak model] in model?.save() }
+        onAudioConfigurationChange = { [weak model] object in
+            guard let model else { return }
+            if model.audio.owns(object) { model.pause() }
+            if model.feedback.enabled { model.feedback.stop(status: "音频设备已变化。请确认输入后重新开启麦克风。") }
+        }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NotificationCenter.default.addObserver(self, selector: #selector(audioConfigurationChanged(_:)),
+                                               name: NSNotification.Name.AVAudioEngineConfigurationChange, object: nil)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        onTerminate?()
+    }
+
+    @objc private func audioConfigurationChanged(_ notification: Notification) {
+        onAudioConfigurationChange?(notification.object)
+    }
 
     func register(_ window: NSWindow) {
         guard window !== practiceWindow else { return }
@@ -18,6 +56,7 @@ final class PracticeWindowDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func practiceWindowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === practiceWindow else { return }
+        onPracticeWindowClose?()
         NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: window)
         practiceWindow = nil
     }

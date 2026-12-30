@@ -17,42 +17,61 @@ if [[ -n "${SINGYOURWAYUP_SWIFT_BUILD_SYSTEM:-}" ]]; then
 fi
 swift build "${build_args[@]}"
 bin="$(swift build "${build_args[@]}" --show-bin-path)/SingYourWayUp"
+archs="$(lipo -archs "$bin" | xargs)"
+if [[ "$archs" != "arm64" ]]; then
+    printf '%s\n' "build-app.sh: 构建产物架构为 [$archs]，预览版需要仅含 arm64（Apple Silicon）。请使用 arm64 工具链，避免在 Rosetta 下构建。" >&2
+    exit 1
+fi
 app="$PWD/.build/SingYourWayUp.app"
-rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-install -m 755 "$bin" "$app/Contents/MacOS/SingYourWayUp"
-cp Resources/Info.plist "$app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Add :SingYourWayUpBuildConfiguration string $configuration" "$app/Contents/Info.plist"
+staging="$PWD/.build/.SingYourWayUp.app.staging.$$"
+previous="$PWD/.build/.SingYourWayUp.app.previous.$$"
+cleanup() { if [[ -d "$staging" ]]; then rm -rf "$staging"; fi; }
+trap cleanup EXIT
+rm -rf "$staging"
+mkdir -p "$staging/Contents/MacOS" "$staging/Contents/Resources"
+install -m 755 "$bin" "$staging/Contents/MacOS/SingYourWayUp"
+cp Resources/Info.plist "$staging/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :SingYourWayUpBuildConfiguration string $configuration" "$staging/Contents/Info.plist"
 if [[ -n "$release_repository" ]]; then
-    /usr/libexec/PlistBuddy -c "Add :SingYourWayUpReleaseRepository string $release_repository" "$app/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :SingYourWayUpReleaseRepository string $release_repository" "$staging/Contents/Info.plist"
 fi
 # Remove resources left by older builds: these are installed as separate dependencies.
-rm -rf "$app/Contents/Resources/JMdict-readings.sqlite" "$app/Contents/Resources/HTDemucs.mlmodelc" "$app/Contents/Helpers/whisper-cli"
-rm -f "$app/Contents/Resources/Licenses/Demucs-MIT.txt" "$app/Contents/Resources/BrandMark.png"
-cp Resources/SingYourWayUp.icns "$app/Contents/Resources/"
-cp Sources/SingYourWayUpCore/Resources/Cantonese.tsv "$app/Contents/Resources/"
-mkdir -p "$app/Contents/Resources/PracticeDemo"
-cp Resources/PracticeDemo/Demo.{wav,srt} "$app/Contents/Resources/PracticeDemo/"
-cp -R Resources/*.lproj "$app/Contents/Resources/"
-rm -rf "$app/Contents/Resources/Tabler"
-cp -R Resources/Tabler "$app/Contents/Resources/"
-cp -R Resources/Licenses "$app/Contents/Resources/"
+rm -rf "$staging/Contents/Resources/JMdict-readings.sqlite" "$staging/Contents/Resources/HTDemucs.mlmodelc" "$staging/Contents/Helpers/whisper-cli"
+rm -f "$staging/Contents/Resources/Licenses/Demucs-MIT.txt" "$staging/Contents/Resources/BrandMark.png"
+cp Resources/SingYourWayUp.icns "$staging/Contents/Resources/"
+cp Sources/SingYourWayUpCore/Resources/Cantonese.tsv "$staging/Contents/Resources/"
+mkdir -p "$staging/Contents/Resources/PracticeDemo"
+cp Resources/PracticeDemo/Demo.{wav,srt} "$staging/Contents/Resources/PracticeDemo/"
+cp -R Resources/*.lproj "$staging/Contents/Resources/"
+rm -rf "$staging/Contents/Resources/Tabler"
+cp -R Resources/Tabler "$staging/Contents/Resources/"
+cp -R Resources/Licenses "$staging/Contents/Resources/"
 for file in LICENSE NOTICE; do
-    if [[ -f "$file" ]]; then cp "$file" "$app/Contents/Resources/"; fi
+    if [[ -f "$file" ]]; then cp "$file" "$staging/Contents/Resources/"; fi
 done
 # The NCM decryption helper is opt-in: it is not bundled in default or release builds.
 ncm_helper="${SINGYOURWAYUP_BUILD_NCMDUMP:-$PWD/.build/ncmdump/ncmdump}"
 if [[ "${SINGYOURWAYUP_BUNDLE_NCM_HELPER:-0}" == "1" && -x "$ncm_helper" ]]; then
-    mkdir -p "$app/Contents/Helpers"
-    install -m 755 "$ncm_helper" "$app/Contents/Helpers/ncmdump"
-    codesign --force --sign - "$app/Contents/Helpers/ncmdump"
+    mkdir -p "$staging/Contents/Helpers"
+    install -m 755 "$ncm_helper" "$staging/Contents/Helpers/ncmdump"
+    codesign --force --sign - "$staging/Contents/Helpers/ncmdump"
 fi
 media_helper="${SINGYOURWAYUP_BUILD_FFMPEG:-$PWD/.build/media-codec/ffmpeg}"
 if [[ -x "$media_helper" ]]; then
-    mkdir -p "$app/Contents/Helpers"
-    install -m 755 "$media_helper" "$app/Contents/Helpers/ffmpeg"
-    codesign --force --sign - "$app/Contents/Helpers/ffmpeg"
+    mkdir -p "$staging/Contents/Helpers"
+    install -m 755 "$media_helper" "$staging/Contents/Helpers/ffmpeg"
+    codesign --force --sign - "$staging/Contents/Helpers/ffmpeg"
 fi
-codesign --force --sign - "$app"
-codesign --verify --deep --strict "$app"
+codesign --force --sign - "$staging"
+codesign --verify --deep --strict "$staging"
+# Swap the finished bundle in at the end so a failed build never leaves an
+# older, working .app deleted or half-assembled.
+rm -rf "$previous"
+if [[ -e "$app" ]]; then mv "$app" "$previous"; fi
+if ! mv "$staging" "$app"; then
+    if [[ -e "$previous" ]]; then mv "$previous" "$app"; fi
+    printf '%s\n' "build-app.sh: 无法用新构建替换 $app，已保留原有应用。" >&2
+    exit 1
+fi
+if [[ -e "$previous" ]]; then rm -rf "$previous"; fi
 printf '%s\n' "$app"

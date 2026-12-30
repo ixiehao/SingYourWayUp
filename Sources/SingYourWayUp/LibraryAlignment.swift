@@ -301,6 +301,7 @@ extension PracticeModel {
         var calibrated = Self.applyingAlignment(alignment, to: latest, ids: includedRows)
         calibrated.audioURL = audio
         let mixedFallback = alignment.backend.hasSuffix(" / vocal separation failed")
+            || alignment.backend.hasSuffix(" / vocal model damaged")
         calibrated.calibrationReceipt = mixedFallback ? nil : recording.flatMap {
             LibraryCalibrationReuse.receipt(for: calibrated, recording: $0)
         }

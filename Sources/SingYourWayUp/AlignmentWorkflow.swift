@@ -119,6 +119,8 @@ extension PracticeModel {
         let extra = record.unmatchedAudio?.count ?? 0
         if record.backend.hasSuffix(" / vocal separation failed") {
             notice = "已保存原曲校准结果。\(uncertain) 句待校准，人声分离未完成。"
+        } else if record.backend.hasSuffix(" / vocal model damaged") {
+            notice = "已保存原曲校准结果。\(uncertain) 句待校准，人声模型校验失败，请重新安装。"
         } else if missing * 2 >= phrases.count {
             notice = "已保存校准结果。\(uncertain) 句待校准，请核对音频版本和歌曲语言。"
         } else if unconfirmed {

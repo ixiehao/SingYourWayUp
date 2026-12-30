@@ -225,6 +225,33 @@ final class JapaneseLyricReadingTests: XCTestCase {
         XCTAssertEqual(manualReview.span, written)
     }
 
+    func testKanaMixedWholeWordsCompoundFallbacksAndSurnames() {
+        let samples = [
+            ("何時までも", "いつまでも"), ("何時でも", "いつでも"), ("何時の間にか", "いつのまにか"),
+            ("何時まで", "いつまで"), ("何時もの", "いつもの"),
+            ("お兄ちゃん", "おにいちゃん"), ("お姉ちゃん", "おねえちゃん"),
+            ("お兄さん", "おにいさん"), ("お姉さん", "おねえさん"), ("兄ちゃん", "にいちゃん"),
+            ("一昨日", "おととい"), ("一昨日の", "おとといの"), ("四月", "しがつ"), ("四人", "よにん"),
+            ("二十歳", "はたち"), ("一日中", "いちにちじゅう"), ("今日中", "きょうじゅう"),
+            ("何にも", "なんにも"), ("何にでも", "なににでも"), ("何にだって", "なににだって"),
+            ("何になる", "なんになる"), ("何にしても", "なんにしても"),
+            ("高木さん", "たかぎさん"), ("山田", "やまだ"), ("田中", "たなか"),
+        ]
+        for (source, phonetic) in samples {
+            XCTAssertEqual(JapaneseReading.phonetic(source), phonetic, source)
+            for part in JapaneseReading.parts(source) where part.text.contains(where: { scalar in
+                (0x4E00...0x9FFF).contains(scalar.unicodeScalars.first?.value ?? 0)
+            }) {
+                XCTAssertNotNil(part.reading, "\(source): \(part.text) was left without a reading")
+            }
+        }
+        // 今日は + particle must stay きょうは, not the greeting こんにちは.
+        XCTAssertEqual(JapaneseReading.phonetic("今日は雨"), "きょうはあめ")
+        XCTAssertEqual(JapaneseReading.phonetic("夜を越えた"), "よるをこえた")
+        XCTAssertEqual(JapaneseReading.phonetic("食べてく"), "たべてく")
+        XCTAssertEqual(JapaneseReading.phonetic("何度でも"), "なんどでも")
+    }
+
     func testOnsetRecoveryUsesTheExplicitSungReading() {
         let phrase = "僕《きみ》は歌う"
         let anchors = [SpeechAnchor("きみは", Span(1, 2)), SpeechAnchor("うたう", Span(6, 7))]

@@ -256,8 +256,15 @@ enum LocalAnalysis {
                 }
             } catch {
                 try Task.checkCancellation()
+                let suffix: String
+                if case AlignmentError.modelDamaged = error {
+                    VocalModelDownload.forgetVerification()
+                    suffix = " / vocal model damaged"
+                } else {
+                    suffix = " / vocal separation failed"
+                }
                 let record = try await finishMix(mixedAnalysis)
-                return AlignmentRecord(backend: record.backend + " / vocal separation failed", phrases: record.phrases,
+                return AlignmentRecord(backend: record.backend + suffix, phrases: record.phrases,
                                        unmatchedAudio: record.unmatchedAudio, timingVersion: timingVersion)
             }
         }
@@ -798,7 +805,7 @@ enum LocalAnalysis {
             try await LocalProcess().run(executable: ffmpeg, args: [
                 "-y", "-nostdin", "-v", "error", "-i", original.path, "-af", "atempo=0.5",
                 "-c:a", "pcm_s16le", inputURL.path,
-            ])
+            ], timeout: 120)
         } else {
             inputURL = original
         }
@@ -833,7 +840,7 @@ enum LocalAnalysis {
                 // The CLI's quiet flag disables assertion diagnostics as well as progress.
                 // Keep it in the cache identity to reuse existing recognition results.
                 try await LocalProcess().run(executable: tools.helper, args: files + options.filter { $0 != "-np" },
-                                             standardError: diagnostics)
+                                             standardError: diagnostics, timeout: 300)
             } catch {
                 try Task.checkCancellation()
                 if options.contains("-dtw"), let end = try? diagnostics.seekToEnd() {
@@ -1833,12 +1840,22 @@ enum LocalAnalysis {
     }
 }
 
+enum LocalProcessError: LocalizedFailure {
+    case timedOut
+
+    var presentationText: LocalizedStringResource { "外部工具运行超时，请稍后重试。" }
+}
+
 final class LocalProcess: @unchecked Sendable {
     private let lock = NSLock()
     private var running: Process?
+    private var continuation: CheckedContinuation<Void, Error>?
     private var cancelled = false
+    private var timedOut = false
+    private static let killGrace: TimeInterval = 2
 
-    func run(executable: URL, args: [String], standardError: FileHandle = .nullDevice) async throws {
+    func run(executable: URL, args: [String], standardError: FileHandle = .nullDevice,
+             timeout: TimeInterval = 300) async throws {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 let task = Process()
@@ -1847,24 +1864,74 @@ final class LocalProcess: @unchecked Sendable {
                 task.standardInput = FileHandle.nullDevice
                 task.standardOutput = FileHandle.nullDevice
                 task.standardError = standardError
-                task.terminationHandler = { process in
-                    if process.terminationStatus == 0 { continuation.resume() }
-                    else { continuation.resume(throwing: AlignmentError.inferenceFailed) }
+                task.terminationHandler = { [weak self] process in
+                    self?.finish(status: process.terminationStatus)
                 }
                 lock.lock()
-                defer { lock.unlock() }
-                guard !cancelled else { continuation.resume(throwing: CancellationError()); return }
+                guard !cancelled else {
+                    lock.unlock()
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                self.continuation = continuation
                 do {
                     try task.run()
                     running = task
-                } catch { continuation.resume(throwing: error) }
+                } catch {
+                    self.continuation = nil
+                    lock.unlock()
+                    continuation.resume(throwing: error)
+                    return
+                }
+                lock.unlock()
+                if timeout > 0 {
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self, weak task] in
+                        guard let self, let task else { return }
+                        self.lock.lock()
+                        let active = self.running === task && task.isRunning
+                        if active { self.timedOut = true }
+                        self.lock.unlock()
+                        guard active else { return }
+                        task.terminate()
+                        self.escalateKill(task)
+                    }
+                }
             }
             try Task.checkCancellation()
         } onCancel: {
             lock.lock()
-            defer { lock.unlock() }
             cancelled = true
-            if let running, running.isRunning { running.terminate() }
+            let process = running
+            lock.unlock()
+            guard let process, process.isRunning else { return }
+            process.terminate()
+            escalateKill(process)
+        }
+    }
+
+    private func finish(status: Int32) {
+        lock.lock()
+        let continuation = continuation
+        self.continuation = nil
+        running = nil
+        let wasCancelled = cancelled
+        let timedOut = timedOut
+        lock.unlock()
+        guard let continuation else { return }
+        if wasCancelled { continuation.resume(throwing: CancellationError()) }
+        else if timedOut { continuation.resume(throwing: LocalProcessError.timedOut) }
+        else if status != 0 { continuation.resume(throwing: AlignmentError.inferenceFailed) }
+        else { continuation.resume() }
+    }
+
+    /// A process that ignores SIGTERM (or traps it) must not keep the task alive forever.
+    private func escalateKill(_ process: Process) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.killGrace) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let alive = self.running === process && process.isRunning
+            self.lock.unlock()
+            if alive { kill(process.processIdentifier, SIGKILL) }
         }
     }
 }

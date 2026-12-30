@@ -16,6 +16,7 @@ struct ModelDownload {
     private static let sampleSize = 128 * 1024
     private static let chunkSize = 8 * 1024 * 1024
     private static let concurrentRanges = 8
+    private static let blockRetries = 2
 
     func fetch(to staging: URL, progress: @escaping @Sendable (LocalizedStringResource, Double) -> Void) async throws {
         progress("正在测试下载线路", 0)
@@ -32,8 +33,11 @@ struct ModelDownload {
         try Task.checkCancellation()
 
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 18
-        configuration.timeoutIntervalForResource = 45
+        configuration.timeoutIntervalForRequest = 20
+        // Range chunks share the link across eight connections; a fixed 45 s total
+        // resource timeout aborts slow but healthy downloads. Failed blocks are
+        // retried individually inside fetchRanges instead.
+        configuration.timeoutIntervalForResource = 30 * 60
         configuration.urlCache = nil
         configuration.httpMaximumConnectionsPerHost = Self.concurrentRanges
         let session = URLSession(configuration: configuration)
@@ -55,7 +59,6 @@ struct ModelDownload {
         }
 
         // A server may support a full download while rejecting range requests.
-        configuration.timeoutIntervalForResource = 30 * 60
         let full = URLSession(configuration: configuration)
         defer { full.invalidateAndCancel() }
         for mirror in prioritized {
@@ -122,27 +125,52 @@ struct ModelDownload {
         let output = try FileHandle(forWritingTo: staging)
         defer { try? output.close() }
         let offsets = Array(stride(from: 0, to: size, by: Self.chunkSize))
-        try await withThrowingTaskGroup(of: (Int, Data, String).self) { group in
-            let initial = min(Self.concurrentRanges, offsets.count)
-            var next = initial
-            for offset in offsets.prefix(initial) {
-                group.addTask { try await block(at: offset, in: session, routes: candidates) }
-            }
-            var received = 0
-            for try await (offset, data, mirror) in group {
-                try Task.checkCancellation()
-                try output.seek(toOffset: UInt64(offset))
-                try output.write(contentsOf: data)
-                received += data.count
-                progress("下载模型 · \(mirror)", min(0.98, Double(received) / Double(size)))
-                if next < offsets.count {
-                    let following = offsets[next]
-                    next += 1
-                    group.addTask { try await block(at: following, in: session, routes: candidates) }
+        var pending = offsets
+        var received = 0
+        var lastError: Error = URLError(.cannotConnectToHost)
+        for attempt in 0...Self.blockRetries {
+            try Task.checkCancellation()
+            var failed: [Int] = []
+            try await withThrowingTaskGroup(of: (Int, Result<(Int, Data, String), Error>).self) { group in
+                let initial = min(Self.concurrentRanges, pending.count)
+                var next = initial
+                for offset in pending.prefix(initial) {
+                    group.addTask {
+                        do { return (offset, .success(try await block(at: offset, in: session, routes: candidates))) }
+                        catch { return (offset, .failure(error)) }
+                    }
+                }
+                for try await (offset, result) in group {
+                    try Task.checkCancellation()
+                    switch result {
+                    case let .success((written, data, mirror)):
+                        try output.seek(toOffset: UInt64(written))
+                        try output.write(contentsOf: data)
+                        received += data.count
+                        progress("下载模型 · \(mirror)", min(0.98, Double(received) / Double(size)))
+                    case let .failure(error):
+                        failed.append(offset)
+                        lastError = error
+                    }
+                    if next < pending.count {
+                        let following = pending[next]
+                        next += 1
+                        group.addTask {
+                            do { return (following, .success(try await block(at: following, in: session, routes: candidates))) }
+                            catch { return (following, .failure(error)) }
+                        }
+                    }
                 }
             }
+            if failed.isEmpty {
+                try output.synchronize()
+                return
+            }
+            // Retry only the blocks that failed; verified blocks stay in the staging file.
+            pending = failed.sorted()
+            if attempt < Self.blockRetries { try await Task.sleep(for: .seconds(attempt + 1)) }
         }
-        try output.synchronize()
+        throw lastError
     }
 
     private func block(at offset: Int, in session: URLSession, routes: [ModelMirror]) async throws -> (Int, Data, String) {

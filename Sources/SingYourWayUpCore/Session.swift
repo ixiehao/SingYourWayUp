@@ -233,8 +233,97 @@ public struct Library: Codable, Sendable {
         return try JSONDecoder().decode(Library.self, from: Data(contentsOf: url))
     }
 
+    /// Reads the library without ever discarding a damaged file. When the
+    /// stored JSON cannot be decoded as a whole, the raw bytes are copied to a
+    /// timestamped sibling and each song is decoded on its own so one broken
+    /// entry no longer locks the rest of the library out.
+    public static func loadRecovering(from url: URL, now: Date = .now) -> LibraryLoadResult {
+        guard FileManager.default.fileExists(atPath: url.path) else { return LibraryLoadResult(library: Library()) }
+        do {
+            return LibraryLoadResult(library: try load(from: url))
+        } catch {
+            guard let data = try? Data(contentsOf: url), let backup = backupDamagedFile(at: url, data: data, now: now) else {
+                return LibraryLoadResult(library: Library(), error: error)
+            }
+            let recovered = recover(from: data)
+            return LibraryLoadResult(library: recovered.library, backupURL: backup, skippedSongs: recovered.skipped, error: error)
+        }
+    }
+
+    private static func backupDamagedFile(at url: URL, data: Data, now: Date) -> URL? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let directory = url.deletingLastPathComponent()
+        let base = url.deletingPathExtension().lastPathComponent
+        let stamp = formatter.string(from: now)
+        var candidate = directory.appending(path: "\(base).corrupt-\(stamp).json")
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appending(path: "\(base).corrupt-\(stamp)-\(suffix).json")
+            suffix += 1
+        }
+        do {
+            try data.write(to: candidate, options: .atomic)
+            return candidate
+        } catch {
+            return nil
+        }
+    }
+
+    private static func recover(from data: Data) -> (library: Library, skipped: Int) {
+        var library = Library()
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return (library, 0) }
+        var skipped = 0
+        if let rawSongs = object["songs"] as? [Any] {
+            for raw in rawSongs {
+                guard let dictionary = raw as? [String: Any],
+                      let songData = try? JSONSerialization.data(withJSONObject: dictionary),
+                      let song = try? JSONDecoder().decode(Song.self, from: songData) else {
+                    skipped += 1
+                    continue
+                }
+                library.songs.append(song)
+            }
+        } else if object["songs"] != nil {
+            skipped = 1
+        }
+        if let current = object["current"] as? String, library.songs.contains(where: { $0.id == current }) {
+            library.current = current
+        }
+        if let log = object["practiceLog"] as? [String: Any] {
+            var practiceLog: [String: Int] = [:]
+            for (day, value) in log {
+                guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { continue }
+                let doubleValue = number.doubleValue
+                if doubleValue.isFinite, doubleValue == doubleValue.rounded(),
+                   doubleValue >= 0, doubleValue <= Double(Int.max) {
+                    practiceLog[day] = number.intValue
+                }
+            }
+            if !practiceLog.isEmpty { library.practiceLog = practiceLog }
+        }
+        return (library, skipped)
+    }
+
     public func save(to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+}
+
+public struct LibraryLoadResult: Sendable {
+    public var library: Library
+    /// Timestamped copy of the undecodable file, when one was written.
+    public var backupURL: URL?
+    public var skippedSongs: Int
+    /// Non-nil when the stored file could not be decoded as a whole.
+    public var error: (any Error)?
+
+    public init(library: Library, backupURL: URL? = nil, skippedSongs: Int = 0, error: (any Error)? = nil) {
+        self.library = library
+        self.backupURL = backupURL
+        self.skippedSongs = skippedSongs
+        self.error = error
     }
 }

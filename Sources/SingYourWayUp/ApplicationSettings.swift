@@ -196,7 +196,7 @@ struct DependencyPanel: View {
     var body: some View {
         let profile = model.storeURL.deletingLastPathComponent()
         let coreReady = Dependencies.ready("JMdict-readings.sqlite", in: profile) && model.whisper.hasHelper
-        let vocalReady = VocalModelDownload.installedModel(in: profile) != nil
+        let vocalReady = VocalModelDownload.verifiedModel(in: profile) != nil
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {

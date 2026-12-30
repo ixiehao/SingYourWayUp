@@ -141,6 +141,7 @@ actor LibraryCalibrationReuse {
         if let analysis = song.analysis {
             hasSavedCalibration = analysis.timingVersion == LocalAnalysis.timingVersion &&
                 !analysis.backend.hasSuffix(" / vocal separation failed")
+                    && !analysis.backend.hasSuffix(" / vocal model damaged")
         } else {
             hasSavedCalibration = song.lyrics?.isCalibratedLRC == true
         }

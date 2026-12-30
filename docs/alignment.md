@@ -40,7 +40,7 @@ SingYourWayUp 使用多语 Whisper 作为本地音频锚点。对每个窗口解
 
 | 组件 | 版本或大小 | 许可 |
 | --- | --- | --- |
-| whisper.cpp 辅助进程 | 固定 v1.9.6，本机 Apple Silicon 构建约 8 MB | MIT，内含 miniaudio 和 stb_vorbis |
+| whisper.cpp 辅助进程 | 应用下载的固定 OpenWhispr 预编译二进制（约 2.9 MB）；也可由 `scripts/build-whisper.sh` 在本机构建 whisper.cpp v1.9.6（约 8 MB），两者均按 SHA-256 校验 | MIT，内含 miniaudio 和 stb_vorbis |
 | Whisper 权重 | 多语 small Q5_1，190,085,487 字节 | MIT |
 | Qwen 比较候选 | mlx-community 4-bit，权重 971,305,827 字节，另需 Python、MLX Audio 及中日韩／英文分词环境 | 模型 Apache 2.0，依赖各自授权 |
 
@@ -66,6 +66,6 @@ SingYourWayUp 使用多语 Whisper 作为本地音频锚点。对每个窗口解
 6. 验证发音练习时同时检查整句和单词。连续片假名词与可识别的活用词尾应连在同一词卡内，避免点读时只播放词的一部分。两种朗读沿用相同假名来源。 [罗马字和发音练习测试](../Tests/SingYourWayUpCoreTests/JapaneseRomanizationTests.swift)
 7. 复核日英混唱时同时检查语言判定和汉字注音。含日语假名的混唱行应给日语汉字标音，保留英文词。对分词器截断的复合动词，只采用能由词典词形或已核对语境支持的读法。回归同时检查曲目录音、歌词里明确的读法和同名 LRC。
 
-自动注音只使用 JMdict 词典读音、通用日语活用与接续规则，以及用户为具体曲目录入的显式注音（`漢字《かな》`、`漢字(かな)` 或 `〔漢字｜かな〕`）。项目不再内置按具体商业歌曲歌词片段触发的读音规则，也不保存商业歌词作为测试素材。 [上下文读法实现](../Sources/SingYourWayUpCore/JapaneseReading.swift)的短语及邻近词判断上述唱法。 [上下文读法表](../Sources/SingYourWayUpCore/JapaneseLyricReadingRules.swift)
+自动注音只使用 JMdict 词典读音、通用日语活用与接续规则，以及用户为具体曲目录入的显式注音（`漢字《かな》`、`漢字(かな)` 或 `〔漢字｜かな〕`）。项目不再内置按具体商业歌曲歌词片段触发的读音规则，也不保存商业歌词作为测试素材。 [上下文读法实现](../Sources/SingYourWayUpCore/JapaneseReading.swift)的短语及邻近词判断上述唱法，罗马字分组见 [罗马字实现](../Sources/SingYourWayUpCore/JapaneseRomanization.swift)。
 
 查阅曲库、曲目版本、近期增补读法与测试素材时，使用带来源和授权范围的索引。 [日语歌曲资料与测试素材](japanese-song-sources.md)

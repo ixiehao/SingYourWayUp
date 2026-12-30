@@ -24,6 +24,22 @@ final class OnlineLyricsTests: XCTestCase {
         XCTAssertEqual(try fallback.first?.download(for: 238, localTitle: "像风一样自由").suffix, "txt")
     }
 
+    func testOversizedOrForeignResponseIsRejectedWithoutTrustingRedirects() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [LyricsProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        for title in ["too large", "foreign host", "insecure scheme"] {
+            do {
+                _ = try await OnlineLyrics.search(title: title, artist: "Singer", duration: 240, session: session)
+                XCTFail("Expected unavailable for \(title)")
+            } catch OnlineLyricsError.unavailable {
+            } catch {
+                XCTFail("Unexpected error for \(title): \(error)")
+            }
+        }
+    }
+
     func testInstrumentalRecordingDoesNotFallBackToAnUnrelatedSong() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [LyricsProtocol.self]
@@ -248,7 +264,20 @@ private final class LyricsProtocol: URLProtocol {
         XCTAssertTrue(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("SingYourWayUp/") == true)
         let title = query.queryItems?.first?.value
         let limited = title == "rate limit"
-        if title == "像风一样自由" {
+        if title == "too large" {
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(repeating: 0x20, count: 9 * 1024 * 1024))
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        } else if title == "foreign host" || title == "insecure scheme" {
+            let target = title == "foreign host" ? "https://example.com/api/search" : "http://lrclib.net/api/search"
+            let response = HTTPURLResponse(url: URL(string: target)!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data("[]".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        } else if title == "像风一样自由" {
             let hasArtist = query.queryItems?.last?.name == "artist_name"
             let data = hasArtist ? "[]" : #"""
                 [

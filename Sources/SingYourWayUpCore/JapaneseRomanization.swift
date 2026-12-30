@@ -64,8 +64,21 @@ public enum JapaneseRomanization {
         let tokenizer = NLTokenizer(unit: .word)
         tokenizer.setLanguage(.japanese)
         tokenizer.string = written
-        let starts = tokenizer.tokens(for: written.startIndex..<written.endIndex).reduce(into: [Int: String]()) {
-            $0[NSRange($1, in: written).location] = String(written[$1])
+        var starts: [Int: String] = [:]
+        for range in tokenizer.tokens(for: written.startIndex..<written.endIndex) {
+            let token = String(written[range])
+            let location = NSRange(range, in: written).location
+            if let pieces = splitAuxiliary[token] {
+                // 食べてく / 食べてる: the auxiliary after the te-form starts a
+                // new word so the output reads "tabete ku", not "tabe teku".
+                var offset = location
+                for piece in pieces {
+                    starts[offset] = piece
+                    offset += piece.utf16.count
+                }
+            } else {
+                starts[location] = token
+            }
         }
 
         var groups: [Group] = []
@@ -103,6 +116,11 @@ public enum JapaneseRomanization {
         "れ", "れた", "れて", "られ", "られる", "られた", "られて", "すぎた", "すぎる",
     ]
 
+    private static let splitAuxiliary: [String: [String]] = [
+        "てく": ["て", "く"], "てる": ["て", "る"], "てた": ["て", "た"],
+        "でく": ["で", "く"], "でる": ["で", "る"], "でた": ["で", "た"],
+    ]
+
     private static func joins(_ previous: Group, to token: String) -> Bool {
         if let first = token.first, "ーぁぃぅぇぉゃゅょァィゥェォャュョ".contains(first) { return true }
         if previous.pronunciation.last == "っ" || previous.pronunciation.last == "ッ" {
@@ -121,6 +139,12 @@ public enum JapaneseRomanization {
             return true
         }
         if token == "って", previous.written.hasSuffix("した") { return true }
+        // Contracted progressive/causative endings stay attached: 食べちゃう → tabechau.
+        if ["ちゃう", "じゃう", "ちゃった", "じゃった", "ちゃって", "じゃって"].contains(token) { return true }
+        // でも is one word after a noun or stem: 何度でも → nando demo.
+        if previous.written == "で", token == "も" { return true }
+        // 君しかいない → kimi shika inai; 歌っていたい → utatte itai.
+        if previous.written == "い", ["たい", "たく", "たかった", "ない", "なかった"].contains(token) { return true }
         return previous.written == "お" || ["て", "た", "さま"].contains(token)
     }
 

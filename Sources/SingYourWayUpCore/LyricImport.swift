@@ -26,7 +26,7 @@ public enum LyricImport {
         var invalidSubtitleLines: [Int] = []
         let lines: [SourceLine]
         switch format {
-        case "lrc": lines = calibrated ? CalibratedLRC.read(normalized) : readLRC(normalized)
+        case "lrc": lines = calibrated ? CalibratedLRC.read(normalized) : readLRC(normalized, invalidLines: &invalidSubtitleLines)
         case "srt", "vtt": lines = readCues(normalized, invalidLines: &invalidSubtitleLines)
         case "md", "markdown", "txt": lines = plain(normalized, markdown: format != "txt", title: URL(fileURLWithPath: filename).deletingPathExtension().lastPathComponent)
         default: throw LyricError.unsupported
@@ -42,23 +42,67 @@ public enum LyricImport {
         if encoding != .automatic { detected = encoding }
         else if data.starts(with: [0xff, 0xfe]) || data.starts(with: [0xfe, 0xff]) { detected = .utf16 }
         else { detected = .utf8 }
-        let value: String.Encoding
-        switch detected {
-        case .automatic, .utf8: value = .utf8
-        case .utf16: value = .utf16
-        case .shiftJIS: value = .shiftJIS
-        case .windows1252: value = .windowsCP1252
-        case .gb18030, .korean:
-            let cf = detected == .gb18030 ? CFStringEncodings.GB_18030_2000 : .EUC_KR
-            value = .init(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(cf.rawValue)))
+        let decoded: String
+        if detected == .utf16, !data.starts(with: [0xff, 0xfe]), !data.starts(with: [0xfe, 0xff]) {
+            // Explicit UTF-16 without a byte-order mark: try both byte orders and
+            // reject mojibake instead of silently accepting the wrong one.
+            guard let text = utf16WithoutBOM(data) else { throw LyricError.encoding }
+            decoded = text
+        } else {
+            let value: String.Encoding
+            switch detected {
+            case .automatic, .utf8: value = .utf8
+            case .utf16: value = .utf16
+            case .shiftJIS: value = .shiftJIS
+            case .windows1252: value = .windowsCP1252
+            case .gb18030, .korean:
+                let cf = detected == .gb18030 ? CFStringEncodings.GB_18030_2000 : .EUC_KR
+                value = .init(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(cf.rawValue)))
+            }
+            guard let text = String(data: data, encoding: value) else { throw LyricError.encoding }
+            decoded = text
         }
-        guard var text = String(data: data, encoding: value), !text.contains("\0") else { throw LyricError.encoding }
+        guard !decoded.contains("\0") else { throw LyricError.encoding }
+        var text = decoded
         if text.first == "\u{feff}" { text.removeFirst() }
+        text = text.replacingOccurrences(of: "\u{feff}", with: "")
         return (text, detected)
     }
 
-    private static let lrcTime = /\[(\d{1,4}:\d{2}(?:[.:]\d{1,3})?)\]/
-    private static let lrcWord = /<(\d{1,4}:\d{2}(?:[.:]\d{1,3})?)>/
+    private static func utf16WithoutBOM(_ data: Data) -> String? {
+        guard data.count >= 2, data.count.isMultiple(of: 2) else { return nil }
+        var best: (text: String, score: Double)?
+        for value in [String.Encoding.utf16LittleEndian, .utf16BigEndian] {
+            guard let text = String(data: data, encoding: value),
+                  !text.contains("\0"), !text.contains("\u{fffd}") else { continue }
+            let score = textPlausibility(text)
+            guard score >= 0.8 else { continue }
+            if best == nil || score > best!.score + 0.0001 { best = (text, score) }
+        }
+        return best?.text
+    }
+
+    private static func textPlausibility(_ text: String) -> Double {
+        var total = 0.0
+        var count = 0
+        for scalar in text.unicodeScalars {
+            let weight: Double
+            switch scalar.value {
+            case 0x09, 0x0a, 0x0d, 0x20...0x7e: weight = 2
+            case 0x3040...0x30ff, 0xac00...0xd7a3, 0x1100...0x11ff, 0x3130...0x318f: weight = 2
+            case 0x4e00...0x9fff, 0x3400...0x4dbf: weight = 1
+            case 0x3000: weight = 0.5
+            case 0x2000...0x206f, 0x3001...0x303f, 0xff01...0xff60: weight = 1
+            default: weight = -2
+            }
+            total += weight
+            count += 1
+        }
+        return count > 0 ? total / Double(count) : 0
+    }
+
+    private static let lrcTime = /[\[［](\d+:\d+(?:[.:]\d+)?)[\]］]/
+    private static let lrcWord = /[<＜](\d+:\d+(?:[.:]\d+)?)[>＞]/
     private static let lrcOffset = /(?i)\[offset:\s*([+-]?\d+)\s*\]/
     private static let meta = /^\[[\p{L}]+:.*\]$/
 
@@ -73,7 +117,7 @@ public enum LyricImport {
         return try? JSONDecoder().decode(RichLRCLine.self, from: Data(text.utf8))
     }
 
-    private static func readLRC(_ text: String) -> [SourceLine] {
+    private static func readLRC(_ text: String, invalidLines: inout [Int]) -> [SourceLine] {
         let offset = text.firstMatch(of: lrcOffset).flatMap { Double($0.1) }.map { $0 / 1000 } ?? 0
         var paragraph = 0
         var timepoints: [SourceLine] = []
@@ -90,10 +134,18 @@ public enum LyricImport {
                 }
                 continue
             }
-            let stamps = row.matches(of: lrcTime).compactMap { lrcSeconds($0.1) }
-            let words = row.matches(of: lrcWord).compactMap { lrcSeconds($0.1) }
+            let rawStamps = row.matches(of: lrcTime).map { String($0.1) }
+            let stamps = rawStamps.compactMap { lrcSeconds(Substring($0)) }
+            let rawWords = row.matches(of: lrcWord).map { String($0.1) }
+            let words = rawWords.compactMap { lrcSeconds(Substring($0)) }
+            if stamps.count < rawStamps.count || words.count < rawWords.count {
+                invalidLines.append(index + 1)
+                // Keep a line with at least one usable time; a line whose timings are
+                // all invalid is skipped like an invalid subtitle cue.
+                if stamps.isEmpty && words.isEmpty { continue }
+            }
             let body = row.replacing(lrcTime, with: "").replacing(lrcWord, with: "").trimmingCharacters(in: .whitespaces)
-            let closing = row.hasSuffix(">") && words.count >= 2 ? words.last : nil
+            let closing = (row.hasSuffix(">") || row.hasSuffix("＞")) && words.count >= 2 ? words.last : nil
             if stamps.isEmpty, let first = words.first {
                 timepoints.append(SourceLine(number: index + 1, paragraph: paragraph, text: body, start: first + offset, end: closing.map { $0 + offset }, words: words.map { $0 + offset }))
             } else if stamps.isEmpty {
@@ -210,6 +262,15 @@ public enum LyricImport {
     static func lrcSeconds(_ stamp: Substring) -> Double? {
         let parts = stamp.split(separator: ":")
         if parts.count == 3 { return seconds(Substring(parts[0] + ":" + parts[1] + "." + parts[2])) }
+        guard parts.count == 2 else { return nil }
+        let minutes = parts[0]
+        guard (1...4).contains(minutes.count), minutes.allSatisfy(\.isNumber) else { return nil }
+        let pieces = parts[1].split(omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "," })
+        guard pieces.count == 1 || pieces.count == 2 else { return nil }
+        guard (1...2).contains(pieces[0].count), pieces[0].allSatisfy({ $0.isNumber }) else { return nil }
+        if pieces.count == 2 {
+            guard (1...9).contains(pieces[1].count), pieces[1].allSatisfy({ $0.isNumber }) else { return nil }
+        }
         return seconds(stamp)
     }
 

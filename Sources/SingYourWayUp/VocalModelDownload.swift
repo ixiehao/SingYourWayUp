@@ -38,14 +38,81 @@ enum VocalModelDownload {
         DependencyPaths.installed(in: profile).appending(path: installedName, directoryHint: .isDirectory)
     }
 
-    static func installedModel(in profile: URL) -> URL? {
-        let model = destination(in: profile)
+    private final class VerificationCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var verified: Set<String> = []
+
+        func contains(_ path: String) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return verified.contains(path)
+        }
+
+        func insert(_ path: String) {
+            lock.lock()
+            verified.insert(path)
+            lock.unlock()
+        }
+
+        func removeAll() {
+            lock.lock()
+            verified.removeAll()
+            lock.unlock()
+        }
+    }
+
+    private static let verification = VerificationCache()
+
+    /// Layout check by size only; use `verifiedModel(in:)` for readiness decisions.
+    private static func layoutModel(at model: URL) -> URL? {
         for part in parts {
             let file = model.appending(path: part.path)
             guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
                   values.isRegularFile == true, values.fileSize == part.size else { return nil }
         }
         return model
+    }
+
+    static func installedModel(in profile: URL) -> URL? {
+        layoutModel(at: destination(in: profile))
+    }
+
+    /// Readiness check: layout plus a full digest verification cached for this launch.
+    /// A damaged file that matches the pinned size must not look installed.
+    static func verifiedModel(in profile: URL) -> URL? {
+        var model = installedModel(in: profile)
+        if model == nil { model = restorePrevious(in: profile) }
+        guard let model else { return nil }
+        if verification.contains(model.path) { return model }
+        guard isIntact(model) else { return nil }
+        verification.insert(model.path)
+        return model
+    }
+
+    static func forgetVerification() {
+        verification.removeAll()
+    }
+
+    /// Recovers a model left behind as `.vocal-previous-*` when an install was
+    /// interrupted after moving the old copy aside.
+    private static func restorePrevious(in profile: URL) -> URL? {
+        let fm = FileManager.default
+        let parent = DependencyPaths.installed(in: profile)
+        let destination = destination(in: profile)
+        guard !fm.fileExists(atPath: destination.path),
+              let entries = try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil) else { return nil }
+        for entry in entries.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+        where entry.lastPathComponent.hasPrefix(".vocal-previous-") {
+            let candidate = entry.appending(path: installedName, directoryHint: .isDirectory)
+            guard layoutModel(at: candidate) != nil, isIntact(candidate) else { continue }
+            do {
+                try fm.moveItem(at: candidate, to: destination)
+                try? fm.removeItem(at: entry)
+                verification.insert(destination.path)
+                return destination
+            } catch { continue }
+        }
+        return nil
     }
 
     static func calibrationFiles(in model: URL) -> [URL] {
@@ -72,6 +139,15 @@ enum VocalModelDownload {
         let fm = FileManager.default
         let parent = DependencyPaths.installed(in: profile)
         try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        forgetVerification()
+        _ = restorePrevious(in: profile)
+        if let entries = try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: [.contentModificationDateKey]) {
+            for entry in entries
+            where entry.lastPathComponent.hasPrefix(".vocal-incoming-") || entry.lastPathComponent.hasPrefix(".vocal-previous-") {
+                let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                if Date().timeIntervalSince(modified) > 3600 { try? fm.removeItem(at: entry) }
+            }
+        }
         let stage = parent.appending(path: ".vocal-incoming-\(UUID().uuidString)", directoryHint: .isDirectory)
         let previous = parent.appending(path: ".vocal-previous-\(UUID().uuidString)", directoryHint: .isDirectory)
         let package = stage.appending(path: installedName, directoryHint: .isDirectory)
@@ -106,6 +182,7 @@ enum VocalModelDownload {
             throw error
         }
         if hadPrevious { try? fm.removeItem(at: previous) }
+        verification.insert(destination.path)
         progress("人声模型已安装", 1)
     }
 }

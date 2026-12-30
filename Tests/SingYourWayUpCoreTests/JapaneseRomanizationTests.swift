@@ -139,6 +139,20 @@ final class JapaneseRomanizationTests: XCTestCase {
         XCTAssertNil(JapaneseRomanization.reading(for: ""))
     }
 
+    func testAuxiliaryVerbsAndCompoundParticlesKeepTheirOwnCards() {
+        let samples = [
+            ("食べてく", "tabete ku"), ("見てく", "mite ku"),
+            ("君しかいない", "kimi shika inai"), ("歌っていたい", "utatte itai"),
+            ("好きでいたい", "suki de itai"), ("飲んじゃう", "nonjau"),
+            ("食べちゃう", "tabechau"), ("何度でも", "nando demo"),
+            ("食べてる", "tabete ru"), ("歌ってる", "utatte ru"), ("知っていた", "shitte ita"),
+            ("飛《と》んでいく", "tonde iku"),
+        ]
+        for (text, expected) in samples {
+            XCTAssertEqual(JapaneseRomanization.reading(for: text), expected, text)
+        }
+    }
+
     func testContextualLyricReadingsFlowIntoRomanization() {
         XCTAssertEqual(JapaneseRomanization.reading(for: "いつの間にか"), "itsu no ma ni ka")
         XCTAssertEqual(JapaneseRomanization.reading(for: "夜を越えた"), "yoru o koeta")

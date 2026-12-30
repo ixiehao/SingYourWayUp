@@ -96,4 +96,42 @@ final class KoreanRomanizationTests: XCTestCase {
             XCTAssertEqual(KoreanRomanization.reading(for: text), expected, text)
         }
     }
+
+    func testPromiseEndingsTenseBeyondTheOriginalWordList() {
+        let examples = [
+            ("줄게", "julkke"), ("줄게요", "julkkeyo"), ("갈게", "galkke"),
+            ("해줄게", "haejulkke"), ("해줄게요", "haejulkkeyo"),
+            ("먹을게", "meogeulkke"), ("일할게", "ilhalkke"), ("만들게", "mandeulkke"),
+            ("걸을게", "georeulkke"), ("읽을게", "ilgeulkke"), ("울게", "ulkke"),
+            ("길게", "gilge"), ("알게", "alge"), ("길게요", "gilgeyo"),
+        ]
+        for (text, expected) in examples {
+            XCTAssertEqual(KoreanRomanization.reading(for: text), expected, text)
+        }
+    }
+
+    func testClusterCodasTenseBeforeConsonantsAndReleaseBeforeVowels() {
+        let examples = [
+            ("넓게", "neolkke"), ("넓다", "neoltta"), ("넓지", "neoljji"), ("넓소", "neolsso"),
+            ("밟다", "baptta"), ("밟고", "bapkko"), ("밟지", "bapjji"), ("밟소", "bapsso"),
+            ("핥다", "haltta"), ("핥고", "halkko"), ("핥지", "haljji"),
+            ("젊다", "jeomtta"), ("젊지", "jeomjji"),
+            ("넓어", "neolbeo"), ("밟아", "balba"), ("밟으니", "balbeuni"),
+            ("핥아", "halta"), ("젊어", "jeolmeo"),
+        ]
+        for (text, expected) in examples {
+            XCTAssertEqual(KoreanRomanization.reading(for: text), expected, text)
+        }
+    }
+
+    func testConsonantInsertionWords() {
+        let examples = [
+            ("담요", "damnyo"), ("솜이불", "somnibul"), ("색연필", "saengnyeonpil"),
+            ("맨입", "maennip"), ("옛이야기", "yenniyagi"),
+            ("꽃이", "kkochi"), ("나뭇잎", "namunnip"),
+        ]
+        for (text, expected) in examples {
+            XCTAssertEqual(KoreanRomanization.reading(for: text), expected, text)
+        }
+    }
 }

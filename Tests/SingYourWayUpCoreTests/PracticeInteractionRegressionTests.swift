@@ -249,7 +249,7 @@ final class PracticeInteractionRegressionTests: XCTestCase {
     }
 
     @MainActor
-    func testSingleImportCannotMutateAnUnreadableLibrary() async throws {
+    func testSingleImportRecoversFromUnreadableLibraryWithoutLosingOriginal() async throws {
         let folder = URL.temporaryDirectory.appending(path: "SingYourWayUp-UnreadableLibrary-\(UUID())", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -261,13 +261,22 @@ final class PracticeInteractionRegressionTests: XCTestCase {
 
         let model = PracticeModel(profile: folder)
         defer { model.previewJob?.cancel() }
+        // The damaged bytes are kept verbatim in a timestamped backup, and the
+        // library opens writeable again instead of locking the user out.
+        let backups = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("Library.corrupt-") }
+        XCTAssertEqual(backups.count, 1)
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(backups.first)), unreadable)
+        XCTAssertFalse(model.saveProtected)
+        XCTAssertNotNil(model.message)
+
         model.ingest([audio])
         await model.loadJob?.value
 
-        XCTAssertTrue(model.saveProtected)
-        XCTAssertNil(model.song)
         XCTAssertFalse(model.isLoading)
-        XCTAssertEqual(try Data(contentsOf: library), unreadable)
+        XCTAssertEqual(model.song?.originalAudioURL.standardizedFileURL, audio.standardizedFileURL)
+        let saved = try Library.load(from: library)
+        XCTAssertEqual(saved.songs.map(\.originalAudioURL.standardizedFileURL), [audio.standardizedFileURL])
     }
 
     @MainActor

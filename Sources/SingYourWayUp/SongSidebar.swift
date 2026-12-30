@@ -314,6 +314,7 @@ private struct SongSidebarRow: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var scheme
     @State private var assessment: SidebarDifficultyAssessment?
+    @State private var confirmsRemoval = false
 
     var body: some View {
         let selected = song.id == model.library.current
@@ -388,8 +389,14 @@ private struct SongSidebarRow: View {
         .accessibilityHint(Text(verbatim: difficultyDetails ?? ""))
         .help([song.title, difficultyDetails].compactMap { $0 }.joined(separator: "\n"))
         .contextMenu {
-            Button("从曲库移除", role: .destructive) { model.removeSong(song.id) }
+            Button("从曲库移除", role: .destructive) { confirmsRemoval = true }
                 .disabled(model.batchProgress != nil || model.libraryAlignmentProgress != nil)
+        }
+        .confirmationDialog("从曲库移除「\(song.title)」？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+            Button("从曲库移除", role: .destructive) { model.removeSong(song.id) }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("逐句练习记录、歌词修改和已解码的音频缓存将一并移除。")
         }
         .task(id: input) {
             guard assessesDifficulty, cached?.input != input else { return }

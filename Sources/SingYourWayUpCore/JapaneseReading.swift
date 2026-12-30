@@ -105,15 +105,46 @@ public enum JapaneseReading {
     // Unverified contextual readings can support matching. They are not shown as ruby.
     private static func phoneticPlain(_ text: String) -> String {
         guard text.contains(han) else { return text }
+        var result = ""
+        var cursor = text.startIndex
+        var index = text.startIndex
+        while index < text.endIndex {
+            if let match = mixedMatch(in: text, at: index) {
+                result += phoneticTokens(String(text[cursor..<index]))
+                result += match.reading
+                index = match.end
+                cursor = index
+            } else {
+                index = text.index(after: index)
+            }
+        }
+        return result + phoneticTokens(String(text[cursor...]))
+    }
+
+    private static func phoneticTokens(_ text: String) -> String {
+        guard text.contains(han) else { return text }
         let source = text as NSString
         let tokens = tokenize(text, source: source)
         var result = ""
         var position = 0
-        for token in tokens {
+        var index = 0
+        while index < tokens.count {
+            let token = tokens[index]
             result += source.substring(with: NSRange(location: position, length: token.range.location - position))
-            let verified = reading(for: token, in: source)
-            result += splitCompound(token, in: source, reading: verified).map { $0.0.reading + $0.1.reading }
-                ?? verified ?? token.context ?? token.word
+            if let compound = joinedCompound(start: index, tokens: tokens) {
+                result += compound.reading
+                index = compound.end + 1
+                position = NSMaxRange(tokens[compound.end].range)
+                continue
+            }
+            if token.word.contains(han) {
+                let verified = reading(for: token, in: source)
+                result += splitCompound(token, in: source, reading: verified).map { $0.0.reading + $0.1.reading }
+                    ?? verified ?? token.context ?? token.word
+            } else {
+                result += token.word
+            }
+            index += 1
             position = NSMaxRange(token.range)
         }
         return result + source.substring(from: position)
@@ -149,6 +180,17 @@ public enum JapaneseReading {
         "毎日": "まいにち", "東京": "とうきょう", "手袋": "てぶくろ",
         "風景": "ふうけい", "台風": "たいふう",
         "私達": "わたしたち", "私自身": "わたしじしん",
+        // Common lyric readings that the tokenizer's contextual hint gets wrong.
+        "一昨日": "おととい", "四月": "しがつ", "四人": "よにん", "二十歳": "はたち",
+        "一日中": "いちにちじゅう", "今日中": "きょうじゅう",
+        // Whole entries containing kana (何時までも, お兄ちゃん, お姉さん...).
+        "お姉さん": "おねえさん", "兄ちゃん": "にいちゃん", "何時もの": "いつもの",
+    ]
+
+    // Readings that take precedence over a lone low-priority or conflicting
+    // dictionary entry: common surnames the tokenizer already knows.
+    private static let overrides: [String: String] = [
+        "高木": "たかぎ", "山田": "やまだ", "田中": "たなか", "佐藤": "さとう", "鈴木": "すずき", "伊藤": "いとう",
     ]
 
     private struct Token {
@@ -240,6 +282,25 @@ public enum JapaneseReading {
     }
 
     private static func annotatePlain(_ text: String) -> String {
+        guard text.contains(han) else { return text }
+        var output = ""
+        var cursor = text.startIndex
+        var index = text.startIndex
+        while index < text.endIndex {
+            if let match = mixedMatch(in: text, at: index) {
+                output += annotateTokens(String(text[cursor..<index]))
+                output += ruby(match.surface, reading: match.reading)
+                index = match.end
+                cursor = index
+            } else {
+                index = text.index(after: index)
+            }
+        }
+        return output + annotateTokens(String(text[cursor...]))
+    }
+
+    private static func annotateTokens(_ text: String) -> String {
+        guard text.contains(han) else { return text }
         let source = text as NSString
         let tokens = tokenize(text, source: source)
         var output = ""
@@ -278,6 +339,57 @@ public enum JapaneseReading {
     private struct ReadWord {
         let word: String
         let reading: String
+    }
+
+    private static let mixedParticles: Set<Character> = Set("はがをにでのもへとやかねよなださ")
+
+    /// Dictionary surfaces such as 何時までも, お兄ちゃん or いつの間にか contain
+    /// kana next to kanji, so token-by-token annotation never sees the whole word.
+    /// Longest-match them before tokenizing.
+    private static func mixedMatch(in text: String, at start: String.Index) -> (surface: String, reading: String, end: String.Index)? {
+        var end = start
+        var length = 0
+        var longest: (surface: String, reading: String, end: String.Index)?
+        while end < text.endIndex, length < 12 {
+            end = text.index(after: end)
+            length += 1
+            let surface = String(text[start..<end])
+            guard surface.contains(han), surface.contains(kanaScript) else { continue }
+            // Context rules resolve these homographs better than whole-word
+            // entries: 咲いた is さいた (not わらいた), 瞬く間 is またたくま.
+            if surface.hasPrefix("咲") || surface.hasPrefix("瞬く") { continue }
+            if let last = surface.last, isKana(last),
+               surface.dropLast().last.map({ String($0).contains(han) }) == true {
+                let trailing = surface.reversed().prefix(while: isKana)
+                // 今日は is 今日 + は, not the greeting こんにちは.
+                if trailing.count == 1, mixedParticles.contains(last) { continue }
+            }
+            if let candidate = mixedCandidate(for: surface) {
+                let hanCount = surface.count { String($0).contains(han) }
+                // A lone low-priority han+okurigana entry such as 越え (ごえ) must
+                // not replace a verified conjugated verb (越え = こえ).
+                if candidate.priority == 0, hanCount == 1, let first = surface.first, String(first).contains(han) {
+                    continue
+                }
+                longest = (surface, candidate.reading, end)
+            }
+        }
+        return longest
+    }
+
+    private static func mixedCandidate(for surface: String) -> (reading: String, priority: Int)? {
+        let entries = dictionary.mixedEntries(for: surface) ?? []
+        if let usual = common[surface], entries.isEmpty || entries.contains(where: { $0.kana == usual }) {
+            return (usual, 3)
+        }
+        guard !entries.isEmpty else { return nil }
+        let topPriority = entries.map(\.priority).max() ?? 0
+        guard let best = entries.first(where: { $0.priority == topPriority }) else { return nil }
+        return (best.kana, topPriority)
+    }
+
+    private static func isKana(_ character: Character) -> Bool {
+        String(character).contains(kanaScript)
     }
 
     private static func splitCompound(_ token: Token, in source: NSString, reading: String?) -> (ReadWord, ReadWord)? {
@@ -341,6 +453,9 @@ public enum JapaneseReading {
     }
 
     private static func neighboringKanaReading(_ token: Token, source: NSString) -> String? {
+        // The tokenizer merges 何 and に into a single token; keep the reading
+        // instead of leaking the kanji when no whole-word entry exists (何にだって).
+        if token.word == "何に" { return "なにに" }
         let end = NSMaxRange(token.range)
         let after = source.substring(with: NSRange(location: end, length: min(source.length - end, 3)))
         // 咲いた and 咲いて use the sound change of 咲く. The dictionary also contains the homograph 咲い (わらい).
@@ -408,15 +523,21 @@ public enum JapaneseReading {
     }
 
     private static func exactReading(_ word: String, context: String?, joining: Bool = false) -> String? {
+        if let forced = overrides[word], !joining { return forced }
         let entries = dictionary.entries(for: word)
         if let usual = common[word], entries.isEmpty || entries.contains(where: { $0.kana == usual }) {
             return usual
         }
+        if let context, entries.contains(where: { $0.kana == context }) { return context }
         if entries.count == 1, let entry = entries.first, !joining || entry.priority > 0 {
             return entry.kana
         }
-        guard let context, entries.contains(where: { $0.kana == context }) else { return nil }
-        return context
+        // When tokens are joined into a whole compound, the tokenizer's
+        // combined hint (よんにん for 四人) need not match any entry. Fall back
+        // to the most common dictionary reading instead of dropping the word.
+        guard joining, !entries.isEmpty else { return nil }
+        let topPriority = entries.map(\.priority).max() ?? 0
+        return entries.first(where: { $0.priority == topPriority })?.kana
     }
 
     private static func irregularStem(_ token: Token, source: NSString) -> String? {
@@ -547,6 +668,7 @@ private final class ReadingDictionary: @unchecked Sendable {
     private var lookup: OpaquePointer?
     private let lock = NSLock()
     private var cache: [String: [Entry]] = [:]
+    private var mixed: [String: [Entry]]?
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     init() {
@@ -560,8 +682,35 @@ private final class ReadingDictionary: @unchecked Sendable {
             lookup = nil
             connection = nil
             cache.removeAll()
+            mixed = nil
             openDictionary()
         }
+    }
+
+    /// Surfaces that mix kanji and kana, loaded lazily on first use.
+    func mixedEntries(for surface: String) -> [Entry]? {
+        lock.withLock {
+            if mixed == nil { mixed = loadMixedEntries() }
+            return mixed?[surface]
+        }
+    }
+
+    private func loadMixedEntries() -> [String: [Entry]] {
+        var result: [String: [Entry]] = [:]
+        guard let connection else { return result }
+        var statement: OpaquePointer?
+        let sql = "SELECT surface, kana, priority, forms FROM readings WHERE surface GLOB '*[ぁ-ゖァ-ヺ]*' AND surface GLOB '*[一-龯]*' AND length(surface) <= 12"
+        guard sqlite3_prepare_v2(connection, sql, -1, &statement, nil) == SQLITE_OK else { return result }
+        defer { sqlite3_finalize(statement) }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let surfaceText = sqlite3_column_text(statement, 0),
+                  let kanaText = sqlite3_column_text(statement, 1) else { continue }
+            let entry = Entry(kana: String(cString: kanaText),
+                              priority: Int(sqlite3_column_int(statement, 2)),
+                              forms: Int(sqlite3_column_int(statement, 3)))
+            result[String(cString: surfaceText), default: []].append(entry)
+        }
+        return result
     }
 
     private func openDictionary() {

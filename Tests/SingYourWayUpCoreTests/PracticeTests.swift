@@ -26,6 +26,52 @@ final class PracticeTests: XCTestCase {
         XCTAssertNil(rows[2].span)
     }
 
+    func testUTF16WithoutBOMExplicitDecodingValidatesByteOrder() throws {
+        let source = "[00:01.00]灯が見える\n[00:05.00]もう一度歌う\n"
+        let little = try XCTUnwrap(source.data(using: .utf16LittleEndian))
+        let big = try XCTUnwrap(source.data(using: .utf16BigEndian))
+        for data in [little, big] {
+            let lyrics = try LyricImport.parse(data, filename: "u16.lrc", encoding: .utf16)
+            XCTAssertEqual(lyrics.encoding, .utf16)
+            XCTAssertEqual(lyrics.lines.map(\.text), ["灯が見える", "もう一度歌う"])
+            XCTAssertEqual(lyrics.lines.compactMap(\.start), [1, 5])
+        }
+        XCTAssertThrowsError(try LyricImport.parse(little, filename: "u16.lrc", encoding: .automatic))
+        XCTAssertThrowsError(try LyricImport.parse(Data([0x00, 0x01, 0x02, 0x03, 0x04]), filename: "bad.lrc", encoding: .utf16))
+        XCTAssertThrowsError(try LyricImport.parse(Data([0x00, 0x01, 0x00, 0x02]), filename: "bad.lrc", encoding: .utf16))
+        let midBOM = "[00:01.00]灯が見える\n\u{feff}[00:05.00]もう一度歌う\n"
+        let bomLyrics = try LyricImport.parse(Data(midBOM.utf8), filename: "bom.lrc")
+        XCTAssertEqual(bomLyrics.lines.map(\.text), ["灯が見える", "もう一度歌う"])
+        XCTAssertEqual(bomLyrics.lines.compactMap(\.start), [1, 5])
+    }
+
+    func testLocalProcessTimeoutAndCancellationKillSignalIgnoringChild() async throws {
+        let start = Date()
+        do {
+            try await LocalProcess().run(executable: URL(fileURLWithPath: "/bin/sh"),
+                                         args: ["-c", "trap '' TERM; sleep 30"], timeout: 0.3)
+            XCTFail("Expected the helper to time out")
+        } catch LocalProcessError.timedOut {
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 8)
+
+        let cancelledAt = Date()
+        let task = Task {
+            try await LocalProcess().run(executable: URL(fileURLWithPath: "/bin/sh"),
+                                         args: ["-c", "trap '' TERM; sleep 30"], timeout: 60)
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        task.cancel()
+        do {
+            try await task.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+        } catch {
+            XCTFail("Unexpected cancellation error: \(error)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), 8)
+    }
+
     func testMarkdownPreservesSourceAndPlainOrder() throws {
         let input = "---\r\ntitle: Song\r\n---\r\n# Song\r\n[Chorus]\r\n**光**\r\n星\r\n~~~js\r\ncode\r\n~~~\r\n\r\n천천히\r\n"
         for suffix in ["md", "markdown"] {

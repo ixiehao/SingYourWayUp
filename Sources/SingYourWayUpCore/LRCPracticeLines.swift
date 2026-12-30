@@ -2,7 +2,7 @@ import Foundation
 
 enum LRCPracticeLines {
     private enum Script: Equatable {
-        case han, original, other
+        case han, kana, hangul, latin, other
     }
 
     private static let copyright = /(?i)^\s*(?:©|copyright\b|.{1,20}(?:享有|拥有)(?:本|该)?翻[译譯]作品的著作[权權])/
@@ -74,22 +74,27 @@ enum LRCPracticeLines {
         }) { return ([], [:]) }
 
         let ordered = lines.sorted { ($0.number, $0.start ?? .infinity) < ($1.number, $1.start ?? .infinity) }
-        let tagged = ordered.map { ($0, script(of: $0.text)) }.filter { $0.0.start != nil }
-        let main = tagged.filter { $0.1 == .original }.map { $0.0 }
-        let translated = tagged.filter { $0.1 == .han }.map { $0.0 }
-        guard let beginning = tagged.first(where: { $0.1 != .other })?.1,
-              main.count >= 2, translated.count >= 2,
+        let tagged = ordered.map { ($0, script(of: $0.text)) }.filter { $0.0.start != nil && $0.1 != .other }
+        guard let beginning = tagged.first?.1 else { return (lines, [:]) }
+        // Kana unambiguously marks Japanese lyrics, which stay the sung line even
+        // when a file lists its translation first. Other language pairs follow the
+        // file order: the script that appears first is the original and other
+        // scripts sharing its timing are translations.
+        let primary: Script = tagged.contains(where: { $0.1 == .kana }) ? .kana : beginning
+        let main = tagged.filter { $0.1 == primary }.map { $0.0 }
+        let translated = tagged.filter { $0.1 != primary }.map { $0.0 }
+        guard main.count >= 2, translated.count >= 2,
               Double(min(main.count, translated.count)) / Double(max(main.count, translated.count)) >= 0.60
         else { return (lines, [:]) }
 
         let duplicateTimes = translated.filter { translation in
             main.contains { primary in
-                abs((translation.start ?? 0) - (primary.start ?? 0)) <= 0.08 &&
+                abs((translation.start ?? 0) - (primary.start ?? 0)) <= 0.5 + 1e-6 &&
                 abs(translation.number - primary.number) <= 2
             }
         }
         guard Double(duplicateTimes.count) / Double(translated.count) >= 0.65 else { return (lines, [:]) }
-        let translationAfterOriginal = beginning == .original
+        let translationAfterOriginal = beginning == primary
         var byPrimary: [UUID: SourceLine] = [:]
         var removed: Set<UUID> = []
         for text in translated {
@@ -156,14 +161,15 @@ enum LRCPracticeLines {
         var latin = 0
         for scalar in text.unicodeScalars {
             switch scalar.value {
-            case 0x3041...0x30fa: return .original
+            case 0x3041...0x30fa: return .kana
+            case 0xac00...0xd7a3, 0x1100...0x11ff, 0x3130...0x318f: return .hangul
             case 0x4e00...0x9fff, 0x3400...0x4dbf: han += 1
             case 0x41...0x5a, 0x61...0x7a: latin += 1
             default: break
             }
         }
         if han >= 2 && latin <= 1 { return .han }
-        return latin >= 3 ? .original : .other
+        return latin >= 3 ? .latin : .other
     }
 }
 

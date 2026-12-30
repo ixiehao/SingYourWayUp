@@ -12,7 +12,7 @@
 
 - Requires an Apple Silicon Mac (arm64) with macOS 14 Sonoma or later.
 - Preview 0.1.48 is ad-hoc signed, not notarised; right-click → Open on first launch, or allow it in System Settings → Privacy & Security.
-- Verified on macOS 27.3 with an isolated install and launch; 349 tests run, 35 skipped, none failing, including the built-in trial.
+- Verified on macOS 27.3 with an isolated install and launch; 366 tests run, 37 skipped, none failing, including the built-in trial.
 - Audio: MP3, FLAC, M4A/AAC, WAV, AIFF and CAF play directly; WMA and APE need an optional import component; NCM import is not bundled.
 - Lyrics: LRC with time codes is ready immediately; TXT, Markdown, SRT and VTT are aligned on-device with a local Whisper model (small-q5_1, about 190 MB); optional Spleeter 2stems vocal separation (about 39 MB, MIT). Both install from Settings → Local Components.
 - Text decoding includes UTF-8, GB18030, Shift JIS and EUC-KR.

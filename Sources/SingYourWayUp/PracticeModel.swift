@@ -596,23 +596,27 @@ final class PracticeModel {
         audio.beforeRepeat = { [weak self] in self?.updatePreparedOpeningForRepeat() }
         audio.repeatPhaseChanged = { [weak self] in self?.tick() }
         guideTone.finished = { [weak self] in self?.guideTonePhraseID = nil }
-        do {
-            library = try Library.load(from: storeURL)
-            for index in library.songs.indices {
-                if library.songs[index].settings.gapDefaultVersion == nil {
-                    if library.songs[index].settings.gap == 0 {
-                        library.songs[index].settings.gap = 1
-                    }
-                    library.songs[index].settings.gapDefaultVersion = 1
-                }
-                LyricImport.removeLegacyRichLRCMetadata(from: &library.songs[index])
+        let loaded = Library.loadRecovering(from: storeURL)
+        library = loaded.library
+        if let error = loaded.error {
+            if let backup = loaded.backupURL {
+                message = "练习记录读取失败。原记录已备份为 \(backup.lastPathComponent)，恢复 \(library.songs.count) 首歌曲，跳过 \(loaded.skippedSongs) 首无法读取的歌曲。"
+            } else {
+                saveProtected = true
+                message = "练习记录读取失败。原记录已保留。\n\(error.presentationText)"
             }
-            restoreAudio()
-            save()
-        } catch {
-            saveProtected = true
-            message = "练习记录读取失败。原记录已保留。\n\(error.presentationText)"
         }
+        for index in library.songs.indices {
+            if library.songs[index].settings.gapDefaultVersion == nil {
+                if library.songs[index].settings.gap == 0 {
+                    library.songs[index].settings.gap = 1
+                }
+                library.songs[index].settings.gapDefaultVersion = 1
+            }
+            LyricImport.removeLegacyRichLRCMetadata(from: &library.songs[index])
+        }
+        restoreAudio()
+        save()
     }
 
     func chooseFiles(lyricsOnly: Bool = false, relink: Bool = false) {
@@ -953,6 +957,12 @@ final class PracticeModel {
             updated.current = updated.songs.indices.contains(neighbor) ? updated.songs[neighbor].id : nil
         }
         guard writeLibrary(updated) else { return }
+        let decodedCache = storeURL.deletingLastPathComponent()
+            .appending(path: "DecodedAudio", directoryHint: .isDirectory)
+            .appending(path: id, directoryHint: .isDirectory)
+        if URL(fileURLWithPath: id).lastPathComponent == id {
+            try? FileManager.default.removeItem(at: decodedCache)
+        }
         library = updated
         guard wasCurrent else { return }
 

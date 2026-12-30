@@ -57,7 +57,7 @@ The current preview is **0.1.48**. Download the DMG from [Releases](https://gith
 
 *Settings: line pass tracking, local component status, and the version and build number.*
 
-**Verification.** The 0.1.48 preview was installed in isolation and launched with an isolated data directory on macOS 27.3; `codesign --verify --deep --strict` passes for the ad-hoc signature, and the bundle reports 0.1.48 (60) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 349 tests with 35 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
+**Verification.** The 0.1.48 preview was installed in isolation and launched with an isolated data directory on macOS 27.3; `codesign --verify --deep --strict` passes for the ad-hoc signature, and the bundle reports 0.1.48 (60) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 366 tests with 37 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
 
 ## Build from source
 

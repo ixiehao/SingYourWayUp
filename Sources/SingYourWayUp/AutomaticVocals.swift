@@ -16,7 +16,7 @@ enum AutomaticVocals {
             if model.lastPathComponent == VocalModelDownload.installedName,
                FileManager.default.fileExists(atPath: model.path) { return model }
         }
-        return VocalModelDownload.installedModel(in: DependencyPaths.profile)
+        return VocalModelDownload.verifiedModel(in: DependencyPaths.profile)
     }
 
     static func loadModel(at url: URL) async throws -> MLModel {

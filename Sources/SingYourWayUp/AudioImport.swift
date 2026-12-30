@@ -4,12 +4,14 @@ import SingYourWayUpCore
 
 enum AudioImport {
     private enum ImportError: LocalizedFailure {
-        case helperMissing(String), invalidAudio(String)
+        case helperMissing(String), invalidAudio(String), insufficientSpace(String), decodeTimedOut(String)
 
         var presentationText: LocalizedStringResource {
             switch self {
             case let .helperMissing(format): return "此构建缺少 \(format) 导入组件。"
             case let .invalidAudio(format): return "无法从此 \(format) 文件读取音频。请核对文件是否完整。"
+            case let .insufficientSpace(format): return "缓存目录的剩余磁盘空间不足，无法解码此 \(format) 文件。请清理空间后重试。"
+            case let .decodeTimedOut(format): return "转换 \(format) 音频超时。请确认文件完整后重试。"
             }
         }
     }
@@ -30,6 +32,12 @@ enum AudioImport {
             if playable(file) { return file }
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let sourceSize = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
+        let estimate = max(sourceSize * 4, 128 * 1024 * 1024)
+        if let capacity = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage, capacity < estimate {
+            throw ImportError.insufficientSpace(format.uppercased())
+        }
         let temporary = directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: temporary) }
@@ -74,9 +82,10 @@ enum AudioImport {
             : ["-nostdin", "-v", "error", "-i", source.path, "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "flac",
                directory.appending(path: "audio.flac").path]
         do {
-            try await LocalProcess().run(executable: helper, args: arguments)
+            try await LocalProcess().run(executable: helper, args: arguments, timeout: 600)
         } catch {
             try Task.checkCancellation()
+            if case LocalProcessError.timedOut = error { throw ImportError.decodeTimedOut(format.uppercased()) }
             throw ImportError.invalidAudio(format.uppercased())
         }
     }

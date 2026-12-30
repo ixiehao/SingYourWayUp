@@ -190,10 +190,20 @@ enum OnlineLyrics {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "local"
         request.setValue("SingYourWayUp/\(version) (https://github.com/ixiehao)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw OnlineLyricsError.unavailable }
+        let (stream, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, let finalURL = http.url,
+              finalURL.scheme == "https", finalURL.host == "lrclib.net",
+              finalURL.port == nil || finalURL.port == 443 else { throw OnlineLyricsError.unavailable }
         if http.statusCode == 429 { throw OnlineLyricsError.rateLimited }
-        guard http.statusCode == 200, data.count <= 8 * 1024 * 1024 else { throw OnlineLyricsError.unavailable }
+        guard http.statusCode == 200 else { throw OnlineLyricsError.unavailable }
+        let limit = 8 * 1024 * 1024
+        if http.expectedContentLength > Int64(limit) { throw OnlineLyricsError.unavailable }
+        var data = Data()
+        if http.expectedContentLength > 0 { data.reserveCapacity(Int(http.expectedContentLength)) }
+        for try await byte in stream {
+            if data.count >= limit { throw OnlineLyricsError.unavailable }
+            data.append(byte)
+        }
         return try JSONDecoder().decode([OnlineLyric].self, from: data)
     }
 

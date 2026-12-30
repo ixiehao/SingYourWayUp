@@ -45,7 +45,7 @@ public enum KoreanRomanization {
         var previousCoda: Coda = .none
         var found = false
 
-        for character in pronunciation {
+        for character in resolvingBalp(pronunciation) {
             guard var next = Syllable(character) else {
                 if let pending { result += pending.spelling(after: previousCoda) }
                 result.append(character)
@@ -63,6 +63,25 @@ public enum KoreanRomanization {
         }
         if let pending { result += pending.spelling(after: previousCoda) }
         return found ? result : nil
+    }
+
+    /// 밟 is pronounced [밥] before a consonant (밟다 [밥따], 밟고 [밥꼬],
+    /// 밟지 [밥찌]) but releases both consonants before a vowel (밟아 [발바]).
+    private static func resolvingBalp(_ text: String) -> String {
+        let characters = Array(text)
+        guard characters.contains("밟") else { return text }
+        var result = ""
+        result.reserveCapacity(characters.count)
+        for (index, character) in characters.enumerated() {
+            guard character == "밟" else {
+                result.append(character)
+                continue
+            }
+            let releasesIntoVowel = index + 1 < characters.count
+                && Syllable(characters[index + 1])?.onset == .silent
+            result.append(releasesIntoVowel ? "밟" : "밥")
+        }
+        return result
     }
 
     private enum Onset: Int {
@@ -115,10 +134,18 @@ public enum KoreanRomanization {
             }
         }
 
+        /// Obstruent codas tense a following plain consonant. ㄼ, ㄾ and ㄻ do
+        /// too when they are not released into a vowel: 넓다 [널따], 핥다
+        /// [할따], 젊다 [점따], while 넓어 [널버], 핥아 [할타], 젊어 [절머].
         var requiresTensing: Bool {
-            switch sound {
-            case .k, .t, .p: return true
-            default: return false
+            switch self {
+            case .g, .kk, .gs, .lg, .k,
+                 .d, .s, .ss, .j, .ch, .t, .h,
+                 .b, .bs, .lp, .p,
+                 .lb, .lt, .lm:
+                return true
+            default:
+                return false
             }
         }
 

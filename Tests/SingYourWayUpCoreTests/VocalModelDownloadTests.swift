@@ -40,10 +40,12 @@ final class VocalModelDownloadTests: XCTestCase {
             }
         }
         // The layout check only compares file sizes, so a same-size damaged copy
-        // still looks installed; the digest check is what keeps Core ML from
-        // parsing it and aborting the process.
+        // still looks installed; readiness and the digest check must reject it so
+        // Core ML never parses it and aborts the process.
+        VocalModelDownload.forgetVerification()
         XCTAssertNotNil(VocalModelDownload.installedModel(in: profile))
         XCTAssertFalse(VocalModelDownload.isIntact(model))
+        XCTAssertNil(VocalModelDownload.verifiedModel(in: profile))
     }
 
     func testIntactRequiresEveryPart() throws {
@@ -57,6 +59,9 @@ final class VocalModelDownloadTests: XCTestCase {
     }
 
     func testIntactAcceptsInstalledPinnedModel() throws {
+        guard ProcessInfo.processInfo.environment["SINGYOURWAYUP_TEST_INSTALLED_VOCAL_MODEL"] == "1" else {
+            throw XCTSkip("Set SINGYOURWAYUP_TEST_INSTALLED_VOCAL_MODEL=1 to verify the model installed in the real profile")
+        }
         guard let model = VocalModelDownload.installedModel(in: DependencyPaths.profile) else {
             throw XCTSkip("No installed vocal model at \(DependencyPaths.profile.path)")
         }
@@ -73,5 +78,6 @@ final class VocalModelDownloadTests: XCTestCase {
             if fraction == 1 { print("Vocal install: \(message)") }
         }
         XCTAssertNotNil(VocalModelDownload.installedModel(in: profile))
+        XCTAssertNotNil(VocalModelDownload.verifiedModel(in: profile))
     }
 }

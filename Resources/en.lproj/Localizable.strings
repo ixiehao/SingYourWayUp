@@ -395,6 +395,7 @@
 "简体中文" = "简体中文";
 "简体中文 GB18030" = "简体中文 GB18030";
 "练习记录读取失败。原记录已保留。\n%@" = "Could not read practice history. The original record was kept.\n%@";
+"练习记录读取失败。原记录已备份为 %@，恢复 %lld 首歌曲，跳过 %lld 首无法读取的歌曲。" = "Could not read practice history. The original file was backed up as %@. Recovered %lld songs and skipped %lld unreadable songs.";
 "编辑当前歌词…" = "Edit Current Line…";
 "缺少本机对齐程序。请在「检查依赖」中安装基础组件。" = "The local alignment program is missing. Install the core components from Check Dependencies.";
 "自动（UTF-8／带 BOM 的 UTF-16）" = "Automatic (UTF-8 or UTF-16 with BOM)";
@@ -714,3 +715,8 @@
 "在歌词行逐句标记在练、已过关，显示过关按钮与进度" = "Mark lines as practicing or passed, with a Pass button and progress count";
 "已保存校准结果。%lld 句待校准，录音中未确认到歌词，请核对音频与歌词版本。" = "Alignment saved. Lines to review: %lld. No lyrics were confirmed in the recording; check that the audio matches this version of the lyrics.";
 "录音中未确认到歌词，已沿用原词时间。请核对音频与歌词版本" = "No lyrics were confirmed in the recording, so the original lyric times were kept. Check that the audio matches this version of the lyrics.";
+"从曲库移除「%@」？" = "Remove “%@” from your library?";
+"逐句练习记录、歌词修改和已解码的音频缓存将一并移除。" = "Phrase practice history, lyric edits and the decoded audio cache for this song will be removed.";
+"缓存目录的剩余磁盘空间不足，无法解码此 %@ 文件。请清理空间后重试。" = "There is not enough free disk space in the cache folder to decode this %@ file. Free some space and try again.";
+"转换 %@ 音频超时。请确认文件完整后重试。" = "Converting this %@ audio timed out. Check that the file is intact and try again.";
+"外部工具运行超时，请稍后重试。" = "An external tool timed out. Please try again later.";

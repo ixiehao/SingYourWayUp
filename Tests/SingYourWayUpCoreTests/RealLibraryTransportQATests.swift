@@ -11,11 +11,10 @@ final class RealLibraryTransportQATests: XCTestCase {
     }
 
     @MainActor
-    func testEachSongWhenARealLibraryIsConfigured() async {
+    func testEachSongWhenARealLibraryIsConfigured() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let sourcePath = environment["SINGYOURWAYUP_QA_REAL_LIBRARY"] else {
-            print("Optional real-library QA: set SINGYOURWAYUP_QA_REAL_LIBRARY to run all local tracks.")
-            return
+            throw XCTSkip("Set SINGYOURWAYUP_QA_REAL_LIBRARY to run all local tracks.")
         }
         do { try await runLibrary(at: sourcePath, report: environment["SINGYOURWAYUP_QA_TRANSPORT_REPORT"]) }
         catch { XCTFail("Could not finish isolated library playback QA: \(error)") }

@@ -30,11 +30,7 @@ struct SingYourWayUpApp: App {
                 .onAppear {
                     let opener = openWindow
                     windowDelegate.openPracticeWindow = { opener(id: "practice") }
-                }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.save() }
-                .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.AVAudioEngineConfigurationChange)) { event in
-                    if model.audio.owns(event.object) { model.pause() }
-                    if model.feedback.enabled { model.feedback.stop(status: "音频设备已变化。请确认输入后重新开启麦克风。") }
+                    windowDelegate.attach(model: model)
                 }
         }
         .windowStyle(.hiddenTitleBar)

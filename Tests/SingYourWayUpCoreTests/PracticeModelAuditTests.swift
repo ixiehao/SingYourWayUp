@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Foundation
 import SingYourWayUpCore
@@ -523,6 +524,69 @@ final class PracticeModelAuditTests: XCTestCase {
             XCTAssertEqual(model.nextUnpassedPhrase?.id, ids[2])
             model.markPhrasePassed(ids[1])
             XCTAssertEqual(model.phrases[1].practiceState, .passed)
+        }
+    }
+
+    // MARK: - Removal and window lifecycle
+
+    @MainActor
+    func testRemoveSongDeletesOnlyItsDecodedCache() async throws {
+        try await withModel { model, folder in
+            let removed = try XCTUnwrap(model.song)
+            let cacheRoot = folder.appending(path: "DecodedAudio", directoryHint: .isDirectory)
+            let own = cacheRoot.appending(path: removed.id, directoryHint: .isDirectory)
+            let other = cacheRoot.appending(path: "other-song", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            try Data("cached".utf8).write(to: own.appending(path: "audio.flac"))
+            try Data("keep".utf8).write(to: other.appending(path: "audio.flac"))
+
+            model.removeSong(removed.id)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: own.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: other.appending(path: "audio.flac").path))
+            XCTAssertNil(try Library.load(from: model.storeURL).songs.first(where: { $0.id == removed.id }))
+            XCTAssertNil(model.song)
+        }
+    }
+
+    @MainActor
+    func testClosingPracticeWindowStopsAudioAndGuideTone() async throws {
+        try await withModel(audio: .tone) { model, _ in
+            let ids = model.phrases.map(\.id)
+            model.select(ids[0], play: false)
+            await model.insightJob?.value
+            model.toggleGuideTone()
+            XCTAssertTrue(model.isGuideTonePlaying)
+            model.select(ids[0])
+            XCTAssertTrue(model.isPlaying)
+
+            let delegate = PracticeWindowDelegate()
+            delegate.attach(model: model)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 80),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: true)
+            delegate.register(window)
+            NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: window)
+
+            XCTAssertFalse(model.isPlaying)
+            XCTAssertFalse(model.audio.active)
+            XCTAssertFalse(model.isGuideTonePlaying)
+            XCTAssertFalse(model.guideTone.active)
+            XCTAssertNil(model.guideTonePhraseID)
+        }
+    }
+
+    @MainActor
+    func testTerminationHookSavesPlaybackProgress() async throws {
+        try await withModel { model, _ in
+            let delegate = PracticeWindowDelegate()
+            delegate.attach(model: model)
+            try FileManager.default.removeItem(at: model.storeURL)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: model.storeURL.path))
+
+            delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: model.storeURL.path))
+            let saved = try Library.load(from: model.storeURL)
+            XCTAssertEqual(saved.songs.map(\.id), [model.song?.id].compactMap { $0 })
         }
     }
 
