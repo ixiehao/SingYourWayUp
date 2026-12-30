@@ -586,7 +586,7 @@ final class PracticeModel {
         select(phrase.id)
     }
 
-    init(profile: URL? = nil, preferences: UserDefaults = .standard) {
+    init(profile: URL? = nil, preferences: UserDefaults = .standard, decodedCacheLimitBytes: Int64? = nil) {
         self.preferences = preferences
         tracksPass = preferences.bool(forKey: Self.tracksPassKey)
         let root = profile ?? DependencyPaths.profile
@@ -615,8 +615,39 @@ final class PracticeModel {
             }
             LyricImport.removeLegacyRichLRCMetadata(from: &library.songs[index])
         }
+        if loaded.error == nil {
+            let cache = decodedAudioCacheURL
+            DecodedAudioCache.evict(in: cache, keeping: retainedDecodedCacheEntries(in: cache),
+                                    limitBytes: decodedCacheLimitBytes ?? DecodedAudioCache.configuredLimit())
+        }
         restoreAudio()
         save()
+    }
+
+    private var decodedAudioCacheURL: URL {
+        storeURL.deletingLastPathComponent().appending(path: "DecodedAudio", directoryHint: .isDirectory)
+    }
+
+    /// Decoded copies stay on disk when they are the current song or cannot be rebuilt
+    /// because the original audio is missing or unreadable.
+    private func retainedDecodedCacheEntries(in cache: URL) -> Set<String> {
+        let cachePath = cache.standardizedFileURL.path
+        var keeping = Set<String>()
+        for song in library.songs {
+            guard song.audioURL.standardizedFileURL.path.hasPrefix(cachePath + "/") else { continue }
+            if song.id == library.current {
+                keeping.insert(song.id)
+                continue
+            }
+            if let source = song.sourceAudioURL,
+               let values = try? source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+               values.isRegularFile == true, values.isSymbolicLink != true,
+               FileManager.default.isReadableFile(atPath: source.path) {
+                continue
+            }
+            keeping.insert(song.id)
+        }
+        return keeping
     }
 
     func chooseFiles(lyricsOnly: Bool = false, relink: Bool = false) {
@@ -696,7 +727,7 @@ final class PracticeModel {
         batchNeedsCancel = false
         batchResult = nil
         batchProgress = BatchImportProgress(completed: 0, total: work.count)
-        let cache = storeURL.deletingLastPathComponent().appending(path: "DecodedAudio", directoryHint: .isDirectory)
+        let cache = decodedAudioCacheURL
         loadJob = Task {
             var updated = library
             for (index, item) in work.enumerated() {
@@ -846,7 +877,7 @@ final class PracticeModel {
         cancelAlignment()
         loadJob?.cancel()
         let originalID = library.current
-        let decodeCache = storeURL.deletingLastPathComponent().appending(path: "DecodedAudio", directoryHint: .isDirectory)
+        let decodeCache = decodedAudioCacheURL
         isLoading = true
         loadJob = Task {
             do {
@@ -957,9 +988,7 @@ final class PracticeModel {
             updated.current = updated.songs.indices.contains(neighbor) ? updated.songs[neighbor].id : nil
         }
         guard writeLibrary(updated) else { return }
-        let decodedCache = storeURL.deletingLastPathComponent()
-            .appending(path: "DecodedAudio", directoryHint: .isDirectory)
-            .appending(path: id, directoryHint: .isDirectory)
+        let decodedCache = decodedAudioCacheURL.appending(path: id, directoryHint: .isDirectory)
         if URL(fileURLWithPath: id).lastPathComponent == id {
             try? FileManager.default.removeItem(at: decodedCache)
         }

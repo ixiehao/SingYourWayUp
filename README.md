@@ -57,7 +57,7 @@ The current preview is **0.1.49**. Download the DMG from [Releases](https://gith
 
 *Settings: line pass tracking, local component status, and the version and build number.*
 
-**Verification.** The 0.1.49 release was installed in isolation and launched with an isolated data directory on macOS 27.3; the app is signed with a Developer ID (`codesign --verify --deep --strict` passes), carries Hardened Runtime and the audio-input entitlement, and the DMG is notarized and stapled (`xcrun stapler validate` and `spctl --assess` pass). The bundle reports 0.1.49 (61) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 366 tests with 37 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
+**Verification.** The 0.1.49 release was installed in isolation and launched with an isolated data directory on macOS 27.3; the app is signed with a Developer ID (`codesign --verify --deep --strict` passes), carries Hardened Runtime and the audio-input entitlement, and the DMG is notarized and stapled (`xcrun stapler validate` and `spctl --assess` pass). The bundle reports 0.1.49 (61) as arm64 with only the optional FFmpeg helper embedded. The test suite runs 374 tests with 37 skipped and none failing, including the built-in trial. Upgrading from earlier builds keeps reading the existing library; see [name and upgrade compatibility](docs/naming.md).
 
 ## Build from source
 

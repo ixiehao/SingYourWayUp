@@ -29,7 +29,11 @@ enum AudioImport {
         let directory = cache.appending(path: fingerprint, directoryHint: .isDirectory)
         for codec in outputExtensions {
             let file = directory.appending(path: "audio.\(codec)")
-            if playable(file) { return file }
+            if playable(file) {
+                // Mark the entry as recently used for the startup capacity eviction.
+                try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: directory.path)
+                return file
+            }
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let sourceSize = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
