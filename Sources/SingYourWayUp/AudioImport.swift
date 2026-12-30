@@ -27,8 +27,7 @@ enum AudioImport {
     /// optional decoder, and the file at the saved path may have been replaced.
     static func canRebuildDecodedCopy(of song: Song, cache: URL) -> Bool {
         guard let source = song.sourceAudioURL,
-              DecodedAudioCache.entryName(containing: source.resolvingSymlinksInPath(),
-                                          in: cache.resolvingSymlinksInPath()) == nil,
+              DecodedAudioCache.entryNames(containing: source, in: cache).isEmpty,
               let values = try? source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
               values.isRegularFile == true, values.isSymbolicLink == false,
               FileManager.default.isReadableFile(atPath: source.path) else { return false }

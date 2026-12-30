@@ -31,6 +31,15 @@ enum DecodedAudioCache {
         return path.dropFirst(prefix.count).split(separator: "/").first.map(String.init)
     }
 
+    /// A stored URL may use an alias outside the profile or a symlink inside
+    /// an entry. Protect both the recorded entry and the physical target.
+    static func entryNames(containing file: URL, in cache: URL) -> Set<String> {
+        Set([
+            entryName(containing: file, in: cache),
+            entryName(containing: file.resolvingSymlinksInPath(), in: cache.resolvingSymlinksInPath()),
+        ].compactMap { $0 })
+    }
+
     private static func isPlainDirectory(_ url: URL) -> Bool {
         guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return false }
         return values.isDirectory == true && values.isSymbolicLink == false
@@ -45,10 +54,11 @@ enum DecodedAudioCache {
 
     /// Update recency when a decoded file is opened through any playback or analysis path.
     static func markUsed(_ file: URL, in cache: URL) {
-        guard let name = entryName(containing: file, in: cache),
-              let entry = entryURL(named: name, in: cache),
-              file.standardizedFileURL.deletingLastPathComponent() == entry.standardizedFileURL else { return }
-        try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: entry.path)
+        guard isPlainDirectory(cache) else { return }
+        for name in entryNames(containing: file, in: cache) {
+            guard let entry = entryURL(named: name, in: cache) else { continue }
+            try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: entry.path)
+        }
     }
 
     static func removeEntry(named name: String, in cache: URL) {

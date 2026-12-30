@@ -641,16 +641,13 @@ final class PracticeModel {
         var references: [String: [Song]] = [:]
         var keeping = Set<String>()
         for song in library.songs {
-            if let name = DecodedAudioCache.entryName(containing: song.audioURL, in: cache) {
+            for name in DecodedAudioCache.entryNames(containing: song.audioURL, in: cache) {
                 references[name, default: []].append(song)
                 if song.id == library.current { keeping.insert(name) }
             }
             // A source or a separate vocal reference stored under the cache root is user data.
             for file in [song.sourceAudioURL, song.vocalReferenceURL].compactMap({ $0 }) {
-                if let name = DecodedAudioCache.entryName(containing: file.resolvingSymlinksInPath(),
-                                                         in: cache.resolvingSymlinksInPath()) {
-                    keeping.insert(name)
-                }
+                keeping.formUnion(DecodedAudioCache.entryNames(containing: file, in: cache))
             }
         }
         let preserveOrphans = library.preserveUnreferencedDecodedAudio == true

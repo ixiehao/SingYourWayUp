@@ -57,7 +57,7 @@ The latest release is **0.1.49**. Download the DMG from [Releases](https://githu
 
 *Settings: line pass tracking, local component status, and the version and build number.*
 
-**Verification.** The 0.1.49 release was installed in isolation and launched with an isolated data directory on macOS 27.3. The app is signed with a Developer ID (`codesign --verify --deep --strict` passes), carries Hardened Runtime and the audio-input entitlement, and the DMG is notarized and stapled (`xcrun stapler validate` passes). The test Mac accepted the bundle in `spctl --assess` with Gatekeeper disabled. The bundle reports 0.1.49 (61) as arm64 with only the optional FFmpeg helper embedded. The v0.1.49 source tag had 366 Swift tests in its reported baseline, with 37 skipped and 0 failures. The newer source tree, including unreleased cache and packaging fixes, has 383 Swift tests total, 37 skipped and 0 failures. All 7 packaging regression tests also passed. Upgrading from earlier builds keeps reading the existing library. See [name and upgrade compatibility](docs/naming.md).
+**Verification.** The 0.1.49 release was installed in isolation and launched with an isolated data directory on macOS 27.3. The app is signed with a Developer ID (`codesign --verify --deep --strict` passes), carries Hardened Runtime and the audio-input entitlement, and the DMG is notarized and stapled (`xcrun stapler validate` passes). The test Mac accepted the bundle in `spctl --assess` with Gatekeeper disabled. The bundle reports 0.1.49 (61) as arm64 with only the optional FFmpeg helper embedded. The v0.1.49 source tag had 366 Swift tests in its reported baseline, with 37 skipped and 0 failures. The newer source tree, including unreleased cache and packaging fixes, has 385 Swift tests total, 37 skipped and 0 failures. All 7 packaging regression tests also passed. Upgrading from earlier builds keeps reading the existing library. See [name and upgrade compatibility](docs/naming.md).
 
 ## Build from source
 
@@ -93,7 +93,7 @@ Optional helpers: `./scripts/build-whisper.sh` builds the local alignment progra
 - 逐句播放与循环、留空档跟唱、0.5× 慢速、降调；日语假名、日语和韩语罗马字、粤语粤拼辅助；每首歌自动标注跟唱难度（小白/达人/歌王）；可选的麦克风音准面板；「学习过关」默认关闭，可在「设置 → 练唱」开启。
 - 自动校准用 Whisper 在本机识别演唱，可选 Spleeter 人声分离模型（约 190 MB 与 39 MB，需要时在应用内下载）；人声模型缺失、损坏或分离失败时，自动改用原曲完成逐句复核。
 - 歌曲、时间码和练习进度保存在本机曲库；只在主动搜索歌词时向 LRCLIB 发送查询。软件不提供音乐下载。
-- 正式发布版 0.1.49 适用于 Apple Silicon、macOS 14 或更高版本，使用 Developer ID 签名，并已通过 Apple 公证。v0.1.49 的Swift 测试基线共 366 项，跳过 37 项，失败 0 项；包含未发布修复的源码 Swift 测试共 383 项，跳过 37 项，失败 0 项，另有 7 项打包回归测试通过。
+- 正式发布版 0.1.49 适用于 Apple Silicon、macOS 14 或更高版本，使用 Developer ID 签名，并已通过 Apple 公证。v0.1.49 的Swift 测试基线共 366 项，跳过 37 项，失败 0 项；包含未发布修复的源码 Swift 测试共 385 项，跳过 37 项，失败 0 项，另有 7 项打包回归测试通过。
 
 **想把歌词先读懂？** 同作者的日语学习应用 [Yomigoyomi（日语每日一读）](https://ixiehao.github.io/Yomigoyomi/zh-hans/) 为日语原文加假名注音，可听本机朗读、逐句跟读；遇到生词还能连同原句一起收藏复习。
 

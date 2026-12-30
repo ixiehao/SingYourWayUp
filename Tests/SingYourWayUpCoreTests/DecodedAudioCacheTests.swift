@@ -205,6 +205,54 @@ final class DecodedAudioCacheTests: XCTestCase {
     }
 
     @MainActor
+    func testCurrentSongAliasOutsideCacheProtectsPhysicalEntry() throws {
+        let (root, cache) = try makeCache()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var current = try decodedSong("aliased-current", in: root, cache: cache)
+        current.sourceAudioURL = nil
+        let physical = current.audioURL
+        let alias = root.appending(path: "aliased-audio.flac")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: physical)
+        current.audioURL = alias
+        try saveLibrary([current], current: current.id, in: root)
+
+        let model = PracticeModel(profile: root, preferences: temporaryPreferences(), decodedCacheLimitBytes: 1)
+        defer { model.audio.unload() }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: physical.path))
+        XCTAssertTrue(model.playable)
+    }
+
+    @MainActor
+    func testOriginalThroughCacheDirectoryAliasProtectsSourcePathAndDecodedCopy() throws {
+        let (root, cache) = try makeCache()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var song = try decodedSong("aliased-source", in: root, cache: cache)
+        let source = try XCTUnwrap(song.sourceAudioURL)
+        let outside = root.appending(path: "originals", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        let moved = outside.appending(path: source.lastPathComponent)
+        try FileManager.default.moveItem(at: source, to: moved)
+
+        let entry = cache.appending(path: "source-reference", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: entry, withIntermediateDirectories: true)
+        let link = entry.appending(path: "originals", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
+        // The directory also has a normal file, so it participates in cache sizing.
+        try Data("fixture".utf8).write(to: entry.appending(path: "marker"))
+        song.sourceAudioURL = link.appending(path: source.lastPathComponent)
+        let current = try directSong(in: root)
+        try saveLibrary([current, song], current: current.id, in: root)
+        let restore = try configureNCMHelper(in: root)
+        defer { restore() }
+
+        let model = PracticeModel(profile: root, preferences: temporaryPreferences(), decodedCacheLimitBytes: 1)
+        defer { model.audio.unload() }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: song.audioURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(song.sourceAudioURL).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: moved.path))
+    }
+
+    @MainActor
     func testStartupEvictionDoesNotRunWhenLibraryNeedsRecoveryOrAfterRestart() throws {
         let (root, cache) = try makeCache()
         defer { try? FileManager.default.removeItem(at: root) }
