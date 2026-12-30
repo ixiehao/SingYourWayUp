@@ -1,0 +1,31 @@
+name: Maintenance checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maintenance:
+    name: Maintenance checks
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check localization resources
+        run: python3 -B scripts/check-localizations.py
+      - name: Test localization checker
+        run: python3 -B scripts/test-check-localizations.py
+      - name: Test maintenance checker
+        run: python3 -B scripts/test-maintenance-check.py
+      - name: Test packaging safeguards
+        run: python3 -B scripts/test-package-dmg.py
