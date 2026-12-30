@@ -36,12 +36,13 @@
 
 - Apple 芯片 Mac（arm64），macOS 14 Sonoma 或更高版本。
 - 需要自备音频与歌词；应用不附带音乐。
-- 0.1.49 预览版使用 Developer ID 签名，并已通过 Apple 公证：把应用拖入「应用程序」即可正常打开。
+- 0.1.49 正式发布版使用 Developer ID 签名，并已通过 Apple 公证。将应用拖入「应用程序」完成安装。
+- 正式发布版 v0.1.49 Swift 测试共 366 项，跳过 37 项，失败 0 项；包含未发布修复的源码 Swift 测试共 385 项，跳过 37 项，失败 0 项。
 - 本机组件（读音词典、约 190 MB 的 Whisper small-q5_1 模型、约 39 MB 的 Spleeter 2stems 模型，MIT）在「设置 → 本机组件」中按需安装。
 
 ## 下载与源码
 
-- [下载最新预览版](https://github.com/ixiehao/SingYourWayUp/releases/latest)
+- [下载最新正式发布版](https://github.com/ixiehao/SingYourWayUp/releases/latest)
 - [源码](https://github.com/ixiehao/SingYourWayUp)——MIT 许可；第三方组件与模型许可列于 NOTICE。
 - [Yomigoyomi](https://ixiehao.github.io/Yomigoyomi/)：同一开发者的日语学习应用。
 

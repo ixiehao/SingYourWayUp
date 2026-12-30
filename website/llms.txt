@@ -11,8 +11,8 @@
 ## Facts
 
 - Requires an Apple Silicon Mac (arm64) with macOS 14 Sonoma or later.
-- Preview 0.1.49 is Developer ID signed and notarized by Apple; drag the app into Applications and open it normally.
-- Verified on macOS 27.3 with an isolated install and launch; 374 tests run, 37 skipped, none failing, including the built-in trial.
+- Release 0.1.49 is Developer ID signed and notarized by Apple. Drag the app into Applications to install it.
+- Release v0.1.49: isolated install and launch verified on macOS 27.3; 366 Swift tests total, 37 skipped, 0 failed. Newer source tree including unreleased fixes: 385 Swift tests total, 37 skipped, 0 failed.
 - Audio: MP3, FLAC, M4A/AAC, WAV, AIFF and CAF play directly; WMA and APE need an optional import component; NCM import is not bundled.
 - Lyrics: LRC with time codes is ready immediately; TXT, Markdown, SRT and VTT are aligned on-device with a local Whisper model (small-q5_1, about 190 MB); optional Spleeter 2stems vocal separation (about 39 MB, MIT). Both install from Settings → Local Components.
 - Text decoding includes UTF-8, GB18030, Shift JIS and EUC-KR.

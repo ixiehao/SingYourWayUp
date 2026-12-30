@@ -36,12 +36,13 @@ Sing Your Way Up은 노래를 한 줄씩 익히기 위한 무료 오픈 소스(M
 
 - Apple Silicon Mac(arm64), macOS 14 Sonoma 이상.
 - 음원과 가사는 직접 준비합니다. 앱에는 음악이 들어 있지 않습니다.
-- 0.1.49 미리보기 버전은 Developer ID로 서명했으며 Apple 공증을 받았습니다. 앱을 ‘응용 프로그램’으로 끌어다 놓으면 바로 열립니다.
+- 0.1.49 정식 릴리스는 Developer ID로 서명했으며 Apple 공증을 받았습니다. 앱을 ‘응용 프로그램’으로 끌어다 놓아 설치하세요.
+- 정식 릴리스 v0.1.49 Swift 테스트 총 366개, 37개 건너뜀, 실패 0개. 미출시 수정 사항을 포함한 소스 Swift 테스트 총 385개, 37개 건너뜀, 실패 0개.
 - 로컬 구성 요소(읽기 사전, 약 190 MB의 Whisper small-q5_1 모델, 약 39 MB의 Spleeter 2stems 모델, MIT)는 ‘설정 → 로컬 구성 요소’에서 필요할 때 설치합니다.
 
 ## 내려받기 및 소스
 
-- [최신 미리보기 내려받기](https://github.com/ixiehao/SingYourWayUp/releases/latest)
+- [최신 정식 릴리스 내려받기](https://github.com/ixiehao/SingYourWayUp/releases/latest)
 - [소스 코드](https://github.com/ixiehao/SingYourWayUp) — MIT 라이선스. 서드파티 구성 요소와 모델 라이선스는 NOTICE에 정리되어 있습니다.
 - [Yomigoyomi](https://ixiehao.github.io/Yomigoyomi/): 같은 개발자가 만든 일본어 학습 앱.
 

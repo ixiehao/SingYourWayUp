@@ -124,10 +124,7 @@ extension PracticeModel {
         beginLibraryAlignment(only: only, reviewOnly: reviewOnly, previousReport: previousReport,
                               reuse: LibraryCalibrationReuse(tools: tools, keepSaved: keepSaved)) { saved, progress in
             var input = saved
-            if !FileManager.default.isReadableFile(atPath: input.audioURL.path), let original = input.sourceAudioURL {
-                guard try AudioFeatures.fingerprint(original) == input.id else { throw CocoaError(.fileReadCorruptFile) }
-                input.audioURL = try await AudioImport.prepare(original, fingerprint: input.id, cache: cache)
-            }
+            input.audioURL = try await AudioImport.prepareForAlignment(input, cache: cache)
             let targets = reviewOnly.contains(input.id) ? Self.reviewIDs(input) : nil
             let record = try await LocalAnalysis.run(song: input, tools: tools, reviewing: targets) { _, value in progress(value) }
             return (input.audioURL, record)

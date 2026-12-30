@@ -36,12 +36,13 @@ Sing Your Way Up は、一行ずつ歌を覚えるための無料・MIT ライ�
 
 - Apple Silicon の Mac（arm64）、macOS 14 Sonoma 以降。
 - 音源と歌詞はご自身で用意します。アプリに音楽は同梱されません。
-- 0.1.49 プレビュー版は Developer ID で署名し、Apple の公証を受けています。アプリを「アプリケーション」にドラッグすればそのまま開けます。
+- 0.1.49 の正式リリース版は Developer ID で署名し、Apple の公証を受けています。アプリを「アプリケーション」にドラッグしてインストールします。
+- 正式リリース v0.1.49 のSwift テストは計 366 件、37 件スキップ、失敗 0 件。未リリースの修正を含むソースの Swift テストは計 385 件、37 件スキップ、失敗 0 件。
 - ローカルコンポーネント（読み辞書、約 190 MB の Whisper small-q5_1 モデル、約 39 MB の Spleeter 2stems モデル、MIT）は「設定 → ローカルコンポーネント」から必要なときだけインストールします。
 
 ## ダウンロードとソース
 
-- [最新のプレビュー版をダウンロード](https://github.com/ixiehao/SingYourWayUp/releases/latest)
+- [最新の正式リリース版をダウンロード](https://github.com/ixiehao/SingYourWayUp/releases/latest)
 - [ソースコード](https://github.com/ixiehao/SingYourWayUp) — MIT ライセンス。サードパーティのコンポーネントとモデルのライセンスは NOTICE に記載しています。
 - [Yomigoyomi](https://ixiehao.github.io/Yomigoyomi/)：同じ開発者による日本語学習アプリ。
 

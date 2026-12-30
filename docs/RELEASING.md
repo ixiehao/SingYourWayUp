@@ -4,7 +4,7 @@
 
 ## 发布前检查
 
-1. 在仓库根目录运行 `swift test --disable-sandbox --manifest-cache local`，确认全部通过。
+1. 在仓库根目录运行 `swift test --disable-sandbox --manifest-cache local`，确认全部通过，并执行 `python3 scripts/test-package-dmg.py` 验证模拟签名、公证拒绝与输出替换失败的恢复路径。
 2. 确认工作树干净，`Resources/Info.plist` 的 `CFBundleShortVersionString`／`CFBundleVersion` 与计划打的 git tag（`vX.Y.Z`）一致；`package-dmg.sh` 会拒绝在有未提交改动时打包，但不自动校验 tag。
 3. 确认签名环境可用：`security find-identity -v -p codesigning` 中有 `Developer ID Application: ...`，`xcrun notarytool history --keychain-profile <配置名>` 能认证。
 
@@ -30,18 +30,18 @@ SINGYOURWAYUP_NOTARY_PROFILE=<钥匙串配置名> \
 脚本要求工作树干净、签名身份与公证配置可用，随后：
 
 1. 以正式身份重新运行 `build-app.sh`，校验应用及嵌套助手的 Developer ID 签名、Hardened Runtime、entitlement 与 `arm64`。
-2. 把应用压缩成 zip 提交 Apple 公证（`notarytool submit`、`wait`、`log`，记录存为公证记录目录下的 `app-submission.json`、`app-result.json`、`app-notary-log.json`），要求结果为 `Accepted` 后 `stapler staple` / `stapler validate` 应用本身，再重新校验签名。这样用户从 DMG 拖出应用后，离线也能通过 Gatekeeper。
-3. 生成 `SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 到 `.build/dmg-work/`，并用同一身份签名、校验 DMG。
+2. 把应用压缩成 zip 提交 Apple 公证（`notarytool submit`、`wait`、`log`，记录存为公证记录目录下的 `app-submission.json`、`app-result.json`、`app-notary-log.json`），要求结果为 `Accepted` 后 `stapler staple` / `stapler validate` 应用本身，再重新校验签名。应用从 DMG 复制后仍携带公证票据；最终需在启用 Gatekeeper 的干净用户环境验证。
+3. 在目标输出目录旁的独立临时目录生成 `SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg`，并用同一身份签名、校验 DMG。
 4. 把待公证副本与 `submitted.sha256` 保存到公证记录目录，执行 `notarytool submit`、`wait`、`log`，要求结果为 `Accepted`。
 5. 执行 `stapler staple` / `stapler validate`、`codesign --verify` 与 `spctl --assess --type open`。
-6. 挂载镜像，校验布局脚本、镜像内应用的公证票据（`stapler validate`）、签名、架构、版本号和 `spctl --assess --type execute`，再写出 `dist/SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 与同名 `.sha256` 并自检。
+6. 挂载镜像，校验布局脚本、镜像内应用的公证票据（`stapler validate`）、签名、架构、版本号和 `spctl --assess --type execute`，生成并验证候选镜像的同名 `.sha256`，备份既有输出后，才替换 `dist/SingYourWayUp-<版本>-Mac-AppleSilicon-Notarized.dmg` 与校验文件；安装或最终校验失败会恢复原有文件组合。
 
 可选环境变量：
 
 - `SINGYOURWAYUP_DMG_PYTHON`：指定可导入 `dmgbuild`、`ds_store` 和 `mac_alias` 的 Python。未设置时依次尝试 `../Yomigoyomi/.build/dmg-tools/bin/python3` 和 `PATH` 中的 `python3`，并逐个验证能否导入这三个模块；全部失败时会列出安装命令（`python3 -m pip install dmgbuild ds_store mac_alias`）后退出。
 - `SINGYOURWAYUP_DMG_OUTPUT`：自定义输出 `.dmg` 路径（默认使用 `-Notarized` 名称）。
-- `SINGYOURWAYUP_DMG_FORCE=1`：覆盖已存在的同名镜像与 `.sha256`。默认情况下目标已存在会给出提示并退出。
-- `SINGYOURWAYUP_NOTARY_EVIDENCE_DIR`：公证记录目录（默认 `dist/notary-evidence/v<版本>`），保留提交 JSON、结果 JSON、公证日志与提交时的 SHA-256。
+- `SINGYOURWAYUP_DMG_FORCE=1`：允许在新产物全部验证通过后替换同名镜像与 `.sha256`。任一目标文件已存在时默认退出；失败会保留或恢复既有产物。
+- `SINGYOURWAYUP_NOTARY_EVIDENCE_DIR`：公证记录目录（默认 `dist/notary-evidence/v<版本>`），每次打包在其下创建独立的 `attempt-<UTC时间>-<随机后缀>/`，保留提交 JSON、结果 JSON、公证日志、待提交的应用 zip 和 DMG、`app-submitted.sha256`、`submitted.sha256` 及验证后的候选 `final.sha256`。失败记录保留，既有记录独立存放。
 
 ## 发布后验证与上传
 

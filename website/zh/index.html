@@ -62,7 +62,7 @@
         {
           "@type": "Question",
           "name": "真的免费吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "免费。歌王练成记是 MIT 许可的开源软件，预览版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "免费。歌王练成记是 MIT 许可的开源软件，正式发布版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。" }
         },
         {
           "@type": "Question",
@@ -97,7 +97,7 @@
         {
           "@type": "Question",
           "name": "macOS 提示无法打开这个应用。",
-          "acceptedAnswer": { "@type": "Answer", "text": "应用使用 Developer ID 签名，并已通过 Apple 公证，通常可以直接打开。如果 macOS 仍提示（例如下载中断），请重新下载 DMG 并把应用拖入「应用程序」，或在「系统设置 → 隐私与安全性」中允许。" }
+          "acceptedAnswer": { "@type": "Answer", "text": "应用使用 Developer ID 签名，并已通过 Apple 公证。如果 macOS 提示异常，请从正式 Release 重新下载 DMG，并核对 SHA-256 校验值。如果问题仍然存在，请联系维护者。" }
         },
         {
           "@type": "Question",
@@ -141,10 +141,10 @@
       <h1>一句一句，唱会任何歌。</h1>
       <p class="lede">带上你已经拥有的歌——音频和歌词几乎是任何格式。歌王练成记在你的 Mac 上把它们对齐，然后循环、放慢、移调那一句，直到它落进你的嗓音。</p>
       <div class="cta-row">
-        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载预览版 ↗</a>
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载正式发布版 ↗</a>
         <a class="button button-ghost" href="https://github.com/ixiehao/SingYourWayUp">在 GitHub 查看源码 ↗</a>
       </div>
-      <p class="hero-meta"><span>免费开源（MIT）</span><span>Apple 芯片</span><span>macOS 14 或更高版本</span><span>预览版 0.1.49，Developer ID 签名并已公证</span><span>无账号，不上传</span></p>
+      <p class="hero-meta"><span>免费开源（MIT）</span><span>Apple 芯片</span><span>macOS 14 或更高版本</span><span>正式发布版 0.1.49，Developer ID 签名并已公证</span><span>无账号，不上传</span></p>
       <figure class="shot">
         <div class="shot-frame"><img src="../assets/practice.webp" width="2400" height="1233" fetchpriority="high" alt="练唱窗口：一首日语歌共 12 句逐句对齐，第 1 句被选中并显示准确时间范围，歌词上方是假名、下方是罗马字，旁边是「唱这句」按钮。"></div>
       </figure>
@@ -335,7 +335,7 @@
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">安装</p>
-        <h2>预览版，以及它需要什么。</h2>
+        <h2>正式发布版及使用要求</h2>
       </div>
       <div class="install-grid">
         <div>
@@ -363,18 +363,18 @@
           </ul>
         </div>
         <div>
-          <h3>关于预览版</h3>
+          <h3>关于正式发布版</h3>
           <ul>
             <li>使用 Developer ID 签名，并已通过 Apple 公证。</li>
-            <li>把应用拖入「应用程序」即可正常打开，首次启动无需额外放行。</li>
-            <li>已在 macOS 27.3 上隔离安装并启动；测试执行 374 项，跳过 37 项，无失败（含内置试唱用例）。</li>
+            <li>将应用拖入「应用程序」完成安装。</li>
+            <li>正式发布版 0.1.49（v0.1.49）已在 macOS 27.3 上隔离安装并启动，Swift 测试共 366 项，跳过 37 项，失败 0 项。包含未发布修复的源码 Swift 测试共 385 项，跳过 37 项，失败 0 项。</li>
             <li>MIT 许可。第三方组件与模型许可见 NOTICE。</li>
           </ul>
         </div>
       </div>
       <div class="closing">
         <p>免费、开源，留着慢慢用。</p>
-        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载预览版 ↗</a>
+        <a class="button button-primary" href="https://github.com/ixiehao/SingYourWayUp/releases/latest">下载正式发布版 ↗</a>
       </div>
     </div>
   </section>
@@ -388,7 +388,7 @@
       <div class="faq-list">
         <details class="faq-item" id="faq-free">
           <summary>真的免费吗？</summary>
-          <div class="faq-a"><p>免费。歌王练成记是 MIT 许可的开源软件，预览版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。</p></div>
+          <div class="faq-a"><p>免费。歌王练成记是 MIT 许可的开源软件，正式发布版可直接下载。没有账号，没有订阅，也没有需要解锁的功能。</p></div>
         </details>
         <details class="faq-item" id="faq-models">
           <summary>必须下载模型吗？</summary>
@@ -416,7 +416,7 @@
         </details>
         <details class="faq-item" id="faq-gatekeeper">
           <summary>macOS 提示无法打开这个应用。</summary>
-          <div class="faq-a"><p>应用使用 Developer ID 签名，并已通过 Apple 公证，通常可以直接打开。如果 macOS 仍提示（例如下载中断），请重新下载 DMG 并把应用拖入「应用程序」，或在「系统设置 → 隐私与安全性」中允许。</p></div>
+          <div class="faq-a"><p>应用使用 Developer ID 签名，并已通过 Apple 公证。如果 macOS 提示异常，请从正式 Release 重新下载 DMG，并核对 SHA-256 校验值。如果问题仍然存在，请联系维护者。</p></div>
         </details>
         <details class="faq-item" id="faq-music">
           <summary>应用自带歌曲吗？</summary>

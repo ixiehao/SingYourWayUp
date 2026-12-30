@@ -1,6 +1,6 @@
 # 官网维护
 
-官网静态文件位于 `website/`，英语是第一语言并放在根路径（`website/index.html`），简体中文、日语和韩语分别在 `website/zh/`、`website/ja/`、`website/ko/`。公开地址和下载链接以 GitHub 仓库及预览版实际发布为前提；`.github/workflows/pages.yml` 在推送到 `main` 且改动 `website/**` 或该工作流时，把 `website` 目录部署到 GitHub Pages。
+官网静态文件位于 `website/`，英语是第一语言并放在根路径（`website/index.html`），简体中文、日语和韩语分别在 `website/zh/`、`website/ja/`、`website/ko/`。公开地址和下载链接以 GitHub 仓库及正式版本实际发布为前提；`.github/workflows/pages.yml` 在推送到 `main` 且改动 `website/**` 或该工作流时，把 `website` 目录部署到 GitHub Pages。
 
 > v3（2026-12-26）改版说明：参考兄弟项目 NextFramePlayer 官网重做了整套设计系统——语义 token + 纯 CSS 暗色模式、暗色 hero 带、页头三段式（brand + 章节导航 + 语言胶囊组）、导入双表、快捷键与难度卡、FAQ 手风琴、暗色页脚；favicon 与页头 logo 改用带紫色底板的应用图标 `logo.png`（应用图标真身，浅色背景下清晰可见）；这与「页眉品牌标识须透明底」的通用约定不同，是否改回透明底版本待确认。404、robots.txt（显式允许 AI 爬虫）、llms.txt、sitemap `lastmod` 与 JSON-LD（SoftwareApplication + WebSite + FAQPage）均已补齐。
 

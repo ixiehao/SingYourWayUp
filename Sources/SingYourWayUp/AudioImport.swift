@@ -21,6 +21,37 @@ enum AudioImport {
     private static let outputExtensions = ["mp3", "flac", "m4a"]
 
     static var ffmpeg: URL? { decoder(name: "ffmpeg", setting: "SINGYOURWAYUP_FFMPEG") }
+    private static var ncmdump: URL? { decoder(name: "ncmdump", setting: "SINGYOURWAYUP_NCMDUMP") }
+
+    /// A readable original alone is insufficient: older NCM caches may outlive the
+    /// optional decoder, and the file at the saved path may have been replaced.
+    static func canRebuildDecodedCopy(of song: Song, cache: URL) -> Bool {
+        guard let source = song.sourceAudioURL,
+              DecodedAudioCache.entryNames(containing: source, in: cache).isEmpty,
+              let values = try? source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+              values.isRegularFile == true, values.isSymbolicLink == false,
+              FileManager.default.isReadableFile(atPath: source.path) else { return false }
+        let format = source.pathExtension.lowercased()
+        if format == "ncm" {
+            guard ncmdump != nil else { return false }
+        } else if decodedExtensions.contains(format) {
+            guard ffmpeg != nil else { return false }
+        } else {
+            guard playable(source) || (format == "mp3" && hasMP4Header(source)) else { return false }
+        }
+        return (try? AudioFeatures.fingerprint(source)) == song.id
+    }
+
+    /// Batch calibration uses the same fingerprint and decode path as relinking.
+    static func prepareForAlignment(_ song: Song, cache: URL) async throws -> URL {
+        if FileManager.default.isReadableFile(atPath: song.audioURL.path) {
+            DecodedAudioCache.markUsed(song.audioURL, in: cache)
+            return song.audioURL
+        }
+        guard let original = song.sourceAudioURL else { return song.audioURL }
+        guard try AudioFeatures.fingerprint(original) == song.id else { throw CocoaError(.fileReadCorruptFile) }
+        return try await prepare(original, fingerprint: song.id, cache: cache)
+    }
 
     static func prepare(_ source: URL, fingerprint: String, cache: URL) async throws -> URL {
         let format = source.pathExtension.lowercased()
@@ -31,7 +62,7 @@ enum AudioImport {
             let file = directory.appending(path: "audio.\(codec)")
             if playable(file) {
                 // Mark the entry as recently used for the startup capacity eviction.
-                try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: directory.path)
+                DecodedAudioCache.markUsed(file, in: cache)
                 return file
             }
         }
@@ -78,7 +109,7 @@ enum AudioImport {
 
     private static func decode(_ source: URL, format: String, to directory: URL) async throws {
         let isNCM = format == "ncm"
-        guard let helper = isNCM ? decoder(name: "ncmdump", setting: "SINGYOURWAYUP_NCMDUMP") : ffmpeg else {
+        guard let helper = isNCM ? ncmdump : ffmpeg else {
             throw ImportError.helperMissing(format.uppercased())
         }
         let arguments = isNCM
